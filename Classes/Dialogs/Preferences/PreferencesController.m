@@ -61,6 +61,68 @@
     [self.window makeKeyAndOrderFront:nil];
 }
 
+- (IBAction)onImageUploadSettings:(id)sender
+{
+    NSAlert* alert = [NSAlert new];
+    alert.messageText = @"Image Upload";
+    alert.informativeText = @"Uploaded image URLs are inserted into the input field and are never sent automatically. The API key is stored in your macOS Keychain.";
+    [alert addButtonWithTitle:@"Save"];
+    [alert addButtonWithTitle:@"Cancel"];
+    [alert addButtonWithTitle:@"Get ImgBB API Key…"];
+
+    NSView* accessory = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 340, 70)];
+
+    NSTextField* providerLabel = [NSTextField labelWithString:@"Service:"];
+    providerLabel.frame = NSMakeRect(0, 43, 90, 20);
+    providerLabel.alignment = NSTextAlignmentRight;
+    [accessory addSubview:providerLabel];
+
+    NSPopUpButton* providerButton = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(100, 39, 220, 26)];
+    [providerButton addItemWithTitle:@"Disabled"];
+    providerButton.lastItem.tag = IMAGE_UPLOAD_DISABLED;
+    [providerButton addItemWithTitle:@"ImgBB"];
+    providerButton.lastItem.tag = IMAGE_UPLOAD_IMGBB;
+    [providerButton selectItemWithTag:[Preferences imageUploadProvider]];
+    [accessory addSubview:providerButton];
+
+    NSTextField* keyLabel = [NSTextField labelWithString:@"API key:"];
+    keyLabel.frame = NSMakeRect(0, 9, 90, 20);
+    keyLabel.alignment = NSTextAlignmentRight;
+    [accessory addSubview:keyLabel];
+
+    NSSecureTextField* keyField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(100, 5, 220, 24)];
+    keyField.placeholderString = @"Required for ImgBB";
+    keyField.stringValue = [Preferences imageUploadAPIKey];
+    [accessory addSubview:keyField];
+    alert.accessoryView = accessory;
+
+    [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse returnCode) {
+        if (returnCode == NSAlertThirdButtonReturn) {
+            [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://api.imgbb.com/"]];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self onImageUploadSettings:nil];
+            });
+            return;
+        }
+        if (returnCode != NSAlertFirstButtonReturn) return;
+
+        ImageUploadProvider provider = (ImageUploadProvider)providerButton.selectedTag;
+        NSString* apiKey = [keyField.stringValue stringByTrimmingCharactersInSet:
+            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+
+        if (provider == IMAGE_UPLOAD_IMGBB && !apiKey.length) {
+            NSAlert* error = [NSAlert new];
+            error.messageText = @"ImgBB API key required";
+            error.informativeText = @"Create a free API key on api.imgbb.com and enter it here.";
+            [error beginSheetModalForWindow:self.window completionHandler:nil];
+            return;
+        }
+
+        [Preferences setImageUploadProvider:provider];
+        [Preferences setImageUploadAPIKey:apiKey];
+    }];
+}
+
 #pragma mark - KVC Properties
 
 - (void)setFontDisplayName:(NSString*)value

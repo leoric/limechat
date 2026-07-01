@@ -4,10 +4,13 @@
 #import "Preferences.h"
 #import "NSLocaleHelper.h"
 #import "NSDictionaryHelper.h"
+#import "Keychain.h"
 
 
 static NSMutableArray* keywords;
 static NSMutableArray* excludeWords;
+static NSString* const ImageUploadKeychainService = @"net.limechat.LimeChat.ImageUpload";
+static NSString* const ImageUploadKeychainAccount = @"imgbb-api-key";
 
 
 @implementation Preferences
@@ -193,6 +196,37 @@ static NSMutableArray* excludeWords;
 {
     NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
     [ud setObject:value forKey:@"Preferences.General.paste_syntax"];
+}
+
++ (ImageUploadProvider)imageUploadProvider
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    return (ImageUploadProvider)[ud integerForKey:@"Preferences.ImageUpload.provider"];
+}
+
++ (void)setImageUploadProvider:(ImageUploadProvider)value
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    [ud setInteger:value forKey:@"Preferences.ImageUpload.provider"];
+}
+
++ (NSString*)imageUploadAPIKey
+{
+    return [Keychain genericPasswordWithAccountName:ImageUploadKeychainAccount
+                                        serviceName:ImageUploadKeychainService] ?: @"";
+}
+
++ (void)setImageUploadAPIKey:(NSString*)value
+{
+    if (value.length) {
+        [Keychain setGenericPassword:value
+                         accountName:ImageUploadKeychainAccount
+                         serviceName:ImageUploadKeychainService];
+    }
+    else {
+        [Keychain deleteGenericPasswordWithAccountName:ImageUploadKeychainAccount
+                                           serviceName:ImageUploadKeychainService];
+    }
 }
 
 #pragma mark - Theme
@@ -819,6 +853,7 @@ static NSMutableArray* excludeWords;
     [d setBool:NO forKey:@"Preferences.Keyword.whole_line"];
     [d setObject:@"privmsg" forKey:@"Preferences.General.paste_command"];
     [d setObject:@"plain text" forKey:@"Preferences.General.paste_syntax"];
+    [d setInt:IMAGE_UPLOAD_DISABLED forKey:@"Preferences.ImageUpload.provider"];
     [d setObject:@"resource:Limelight" forKey:@"Preferences.Theme.name"];
     [d setObject:@"Lucida Grande" forKey:@"Preferences.Theme.log_font_name"];
     [d setDouble:12 forKey:@"Preferences.Theme.log_font_size"];

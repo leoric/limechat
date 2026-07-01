@@ -34,6 +34,7 @@
 
 - (IBAction)onTranscriptFolderChanged:(id)sender;
 - (IBAction)onClearHistory:(id)sender;
+- (IBAction)onImageUploadSettings:(id)sender;
 - (IBAction)onLayoutChanged:(id)sender;
 - (IBAction)onChangedTheme:(id)sender;
 - (IBAction)onOpenThemePath:(id)sender;

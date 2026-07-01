@@ -11,6 +11,7 @@
 #import "ViewTheme.h"
 #import "MemberListViewCell.h"
 #import "ImageDownloadManager.h"
+#import "ImageUploadClient.h"
 #import "NSPasteboardHelper.h"
 #import "NSStringHelper.h"
 #import "NSDictionaryHelper.h"
@@ -32,6 +33,8 @@
     ViewTheme* _viewTheme;
     InputHistory* _inputHistory;
     NickCompletinStatus* _completionStatus;
+    NSURLSessionUploadTask* _imageUploadTask;
+    NSAlert* _imageUploadProgressAlert;
 
     BOOL _threeColumns;
     BOOL _terminating;
@@ -345,9 +348,129 @@
 
 #pragma mark - FieldEditorTextView Delegate
 
+- (NSData*)imageDataFromPasteboard:(NSPasteboard*)pasteboard fileName:(NSString**)fileName
+{
+    NSData* pngData = [pasteboard dataForType:NSPasteboardTypePNG];
+    if (pngData.length) {
+        if (fileName) {
+            NSDateFormatter* formatter = [NSDateFormatter new];
+            formatter.dateFormat = @"yyyyMMdd-HHmmss";
+            *fileName = [NSString stringWithFormat:@"limechat-%@.png",
+                [formatter stringFromDate:[NSDate date]]];
+        }
+        return pngData;
+    }
+
+    NSImage* image = [[NSImage alloc] initWithPasteboard:pasteboard];
+    NSData* tiffData = image.TIFFRepresentation;
+    if (!tiffData.length) return nil;
+
+    NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData:tiffData];
+    NSData* convertedData = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    if (convertedData.length && fileName) {
+        NSDateFormatter* formatter = [NSDateFormatter new];
+        formatter.dateFormat = @"yyyyMMdd-HHmmss";
+        *fileName = [NSString stringWithFormat:@"limechat-%@.png",
+            [formatter stringFromDate:[NSDate date]]];
+    }
+    return convertedData;
+}
+
+- (void)showImageUploadError:(NSString*)message
+{
+    NSAlert* alert = [NSAlert new];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText = @"Image upload failed";
+    alert.informativeText = message ?: @"Unknown error";
+    [alert beginSheetModalForWindow:_window completionHandler:nil];
+}
+
+- (void)uploadClipboardImageData:(NSData*)data fileName:(NSString*)fileName
+{
+    NSString* apiKey = [Preferences imageUploadAPIKey];
+    if ([Preferences imageUploadProvider] != IMAGE_UPLOAD_IMGBB || !apiKey.length) {
+        NSAlert* alert = [NSAlert new];
+        alert.messageText = @"Image upload is not configured";
+        alert.informativeText = @"Configure ImgBB in Preferences → Advanced → Image Upload.";
+        [alert addButtonWithTitle:@"Open Preferences"];
+        [alert addButtonWithTitle:@"Cancel"];
+        [alert beginSheetModalForWindow:_window completionHandler:^(NSModalResponse returnCode) {
+            if (returnCode == NSAlertFirstButtonReturn) {
+                [self->_menu onPreferences:nil];
+            }
+        }];
+        return;
+    }
+
+    NSAlert* confirmation = [NSAlert new];
+    confirmation.messageText = @"Upload clipboard image to ImgBB?";
+    confirmation.informativeText = [NSString stringWithFormat:
+        @"The image (%@) will be uploaded to a third-party service. LimeChat will insert the resulting URL but will not send it.",
+        [NSByteCountFormatter stringFromByteCount:data.length countStyle:NSByteCountFormatterCountStyleFile]];
+    [confirmation addButtonWithTitle:@"Upload"];
+    [confirmation addButtonWithTitle:@"Cancel"];
+    [confirmation beginSheetModalForWindow:_window completionHandler:^(NSModalResponse returnCode) {
+        if (returnCode != NSAlertFirstButtonReturn) return;
+        if (self->_imageUploadTask) {
+            [self showImageUploadError:@"Another image upload is already in progress."];
+            return;
+        }
+
+        NSAlert* progress = [NSAlert new];
+        progress.messageText = @"Uploading image…";
+        progress.informativeText = @"The URL will be inserted at the current cursor position.";
+        [progress addButtonWithTitle:@"Cancel"];
+
+        NSProgressIndicator* indicator = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, 0, 300, 18)];
+        indicator.style = NSProgressIndicatorStyleBar;
+        indicator.indeterminate = YES;
+        [indicator startAnimation:nil];
+        progress.accessoryView = indicator;
+        self->_imageUploadProgressAlert = progress;
+
+        [progress beginSheetModalForWindow:self->_window completionHandler:^(NSModalResponse progressCode) {
+            if (progressCode == NSAlertFirstButtonReturn) {
+                [self->_imageUploadTask cancel];
+            }
+        }];
+
+        self->_imageUploadTask = [ImageUploadClient uploadImgBBImageData:data
+                                                               fileName:fileName
+                                                               mimeType:@"image/png"
+                                                                 apiKey:apiKey
+                                                             completion:^(NSURL* url, NSError* error) {
+            NSAlert* activeProgress = self->_imageUploadProgressAlert;
+            self->_imageUploadProgressAlert = nil;
+            self->_imageUploadTask = nil;
+            if (activeProgress.window.sheetParent) {
+                [activeProgress.window.sheetParent endSheet:activeProgress.window returnCode:NSModalResponseOK];
+            }
+
+            if (error) {
+                if (error.code != NSURLErrorCancelled) {
+                    [self showImageUploadError:error.localizedDescription];
+                }
+                return;
+            }
+
+            [self->_world focusInputText];
+            [self->_fieldEditor insertText:url.absoluteString
+                          replacementRange:self->_fieldEditor.selectedRange];
+        }];
+    }];
+}
+
 - (BOOL)fieldEditorTextViewPaste:(id)sender;
 {
-    NSString* s = [[NSPasteboard generalPasteboard] stringContent];
+    NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
+    NSString* fileName = nil;
+    NSData* imageData = [self imageDataFromPasteboard:pasteboard fileName:&fileName];
+    if (imageData.length) {
+        [self uploadClipboardImageData:imageData fileName:fileName];
+        return YES;
+    }
+
+    NSString* s = [pasteboard stringContent];
     if (!s.length) return NO;
 
     IRCClient* client = _world.selectedClient;
