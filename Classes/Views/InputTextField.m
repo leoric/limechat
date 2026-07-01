@@ -15,7 +15,12 @@
 
 - (void)awakeFromNib
 {
+    [super awakeFromNib];
     [self registerForDraggedTypes:[NSArray arrayWithObject:NSStringPboardType]];
+
+    if (@available(macOS 15.2, *)) {
+        self.allowsWritingTools = NO;
+    }
 }
 
 - (NSString*)draggedString:(id <NSDraggingInfo>)sender
