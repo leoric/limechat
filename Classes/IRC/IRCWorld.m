@@ -671,6 +671,7 @@
     c.mode.isupport = client.isupport;
     [c setup:seed];
     c.log = [self createLogWithClient:client channel:c console:NO];
+    [c restoreHistory];
 
     switch (seed.type) {
         case CHANNEL_TYPE_CHANNEL:

@@ -46,6 +46,7 @@
 - (void)activate;
 - (void)deactivate;
 
+- (void)restoreHistory;
 - (BOOL)print:(LogLine*)line;
 
 - (void)addMember:(IRCUser*)user;

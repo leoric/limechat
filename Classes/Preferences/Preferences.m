@@ -353,6 +353,12 @@ static NSMutableArray* excludeWords;
     [ud setInteger:value forKey:@"Preferences.General.max_log_lines"];
 }
 
++ (BOOL)restoreScrollback
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    return [ud boolForKey:@"Preferences.General.restore_scrollback"];
+}
+
 #pragma mark - Transcript Folder
 
 + (NSString*)transcriptFolder
@@ -829,6 +835,7 @@ static NSMutableArray* excludeWords;
     [d setInt:1115 forKey:@"Preferences.Dcc.last_port"];
     [d setInt:60 forKey:@"Preferences.Advanced.pongInterval"];
     [d setInt:300 forKey:@"Preferences.General.max_log_lines"];
+    [d setBool:YES forKey:@"Preferences.General.restore_scrollback"];
     [d setObject:@"~/Documents/LimeChat Transcripts" forKey:@"Preferences.General.transcript_folder"];
     [d setInt:0 forKey:@"Preferences.General.hotkey_key_code"];
     [d setInt:0 forKey:@"Preferences.General.hotkey_modifier_flags"];
