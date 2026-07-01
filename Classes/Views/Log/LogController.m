@@ -600,6 +600,7 @@
      @".time { color: #048; }"
      @".place { color: #008; }"
 
+     @".sender { white-space: pre; }"
      @".sender[type=myself] { color: #66a; }"
      @".sender[type=normal] { color: #008; }"
 
