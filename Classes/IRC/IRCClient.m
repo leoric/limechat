@@ -25,6 +25,7 @@
 #define NICKSERV_INTERVAL   5
 
 #define CTCP_MIN_INTERVAL   5
+#define CAP_NEGOTIATION_TIMEOUT  15
 
 @interface IRCClient () <HostResolverDelegate>
 @end
@@ -45,6 +46,7 @@
     NSString* _serverHostname;
     BOOL _isRegisteredWithSASL;
     BOOL _capNegotiating;
+    BOOL _capLegacyFallbackAttempted;
     BOOL _saslInProgress;
     NSMutableDictionary* _availableCapabilities;
     NSMutableSet* _enabledCapabilities;
@@ -69,6 +71,7 @@
     Timer* _retryTimer;
     Timer* _autoJoinTimer;
     Timer* _commandQueueTimer;
+    Timer* _capTimer;
     NSMutableArray* _commandQueue;
 
     NSMutableArray* _whoisDialogs;
@@ -122,6 +125,11 @@
         _commandQueueTimer.reqeat = NO;
         _commandQueueTimer.selector = @selector(onCommandQueueTimer:);
 
+        _capTimer = [Timer new];
+        _capTimer.delegate = self;
+        _capTimer.reqeat = NO;
+        _capTimer.selector = @selector(onCapabilityNegotiationTimer:);
+
         _commandQueue = [NSMutableArray new];
 
     }
@@ -138,6 +146,7 @@
     [_retryTimer stop];
     [_autoJoinTimer stop];
     [_commandQueueTimer stop];
+    [_capTimer stop];
 }
 
 #pragma mark - Init
@@ -3152,8 +3161,19 @@
 - (void)endCapabilityNegotiation
 {
     if (!_capNegotiating) return;
+    [_capTimer stop];
     _capNegotiating = NO;
     [self send:CAP, @"END", nil];
+}
+
+- (void)onCapabilityNegotiationTimer:(id)sender
+{
+    if (!_capNegotiating || _isLoggedIn) return;
+
+    [_pendingCapabilities removeAllObjects];
+    _saslInProgress = NO;
+    [self printSystemBoth:nil text:@"IRCv3 capability negotiation timed out; continuing without optional capabilities."];
+    [self endCapabilityNegotiation];
 }
 
 - (void)receiveAuthenticate:(IRCMessage*)m
@@ -3187,6 +3207,7 @@
     if (_isLoggedIn) return;
 
     _isLoggedIn = YES;
+    [_capTimer stop];
     _capNegotiating = NO;
     _conn.loggedIn = YES;
     _tryingNickNumber = -1;
@@ -3251,6 +3272,25 @@
 - (void)receiveNumericReply:(IRCMessage*)m
 {
     int n = m.numericReply;
+
+    if (n == 410 && _capNegotiating) { // ERR_INVALIDCAPCMD
+        if (!_capLegacyFallbackAttempted) {
+            _capLegacyFallbackAttempted = YES;
+            [_availableCapabilities removeAllObjects];
+            [_pendingCapabilities removeAllObjects];
+            [self send:CAP, @"LS", nil];
+        }
+        else {
+            [self endCapabilityNegotiation];
+        }
+        return;
+    }
+
+    if (n == 421 && _capNegotiating && [[m paramAt:1] isEqualNoCase:CAP]) { // ERR_UNKNOWNCOMMAND
+        [_capTimer stop];
+        _capNegotiating = NO;
+    }
+
     if (400 <= n && n < 600 && n != 403 && n != 422) {
         [self receiveErrorNumericReply:m];
         return;
@@ -3776,6 +3816,7 @@
     [self stopPongTimer];
     [self stopQuitTimer];
     [self stopRetryTimer];
+    [_capTimer stop];
 
     if (_reconnectEnabled) {
         [self startReconnectTimer];
@@ -3824,6 +3865,7 @@
     _encoding = _config.encoding;
     _isRegisteredWithSASL = NO;
     _capNegotiating = YES;
+    _capLegacyFallbackAttempted = NO;
     _saslInProgress = NO;
     [_availableCapabilities removeAllObjects];
     [_enabledCapabilities removeAllObjects];
@@ -3849,6 +3891,7 @@
     }
 
     [self send:CAP, @"LS", @"302", nil];
+    [_capTimer start:CAP_NEGOTIATION_TIMEOUT];
     [self send:NICK, _sentNick, nil];
     [self send:USER, user, [NSString stringWithFormat:@"%d", modeParam], @"*", realName, nil];
 
