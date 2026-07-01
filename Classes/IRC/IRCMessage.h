@@ -8,6 +8,7 @@
 @interface IRCMessage : NSObject
 
 @property (nonatomic) time_t timestamp;
+@property (nonatomic, readonly) NSMutableDictionary* tags;
 @property (nonatomic) IRCPrefix* sender;
 @property (nonatomic) NSString* command;
 @property (nonatomic) int numericReply;

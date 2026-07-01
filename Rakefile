@@ -55,6 +55,32 @@ task :verify => :build do |t|
   sh "otool -L \"#{executable_path}\" | grep '@rpath/Sparkle.framework'"
 end
 
+desc 'Run isolated IRC message parser tests'
+task :test_irc_message do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'IRCMessageTests'
+  sources = [
+    ROOT_PATH + 'Tests/IRCMessageTests.m',
+    ROOT_PATH + 'Classes/IRC/IRCMessage.m',
+    ROOT_PATH + 'Classes/IRC/IRCPrefix.m',
+    ROOT_PATH + 'Classes/Helpers/NSDateHelper.m',
+    ROOT_PATH + 'Classes/Helpers/NSStringHelper.m',
+    ROOT_PATH + 'Classes/Helpers/UnicodeHelper.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Foundation',
+    %(-I"#{ROOT_PATH + 'Classes/IRC'}"),
+    %(-I"#{ROOT_PATH + 'Classes/Helpers'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|
   sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'

@@ -6,6 +6,34 @@
 #import "NSStringHelper.h"
 
 
+static NSString* IRCv3UnescapeTagValue(NSString* value)
+{
+    NSMutableString* result = [NSMutableString string];
+    NSUInteger length = value.length;
+
+    for (NSUInteger i = 0; i < length; ++i) {
+        unichar c = [value characterAtIndex:i];
+        if (c != '\\') {
+            [result appendFormat:@"%C", c];
+            continue;
+        }
+        if (i + 1 >= length) continue;
+
+        unichar escaped = [value characterAtIndex:++i];
+        switch (escaped) {
+            case ':': [result appendString:@";"]; break;
+            case 's': [result appendString:@" "]; break;
+            case '\\': [result appendString:@"\\"]; break;
+            case 'r': [result appendString:@"\r"]; break;
+            case 'n': [result appendString:@"\n"]; break;
+            default: [result appendFormat:@"%C", escaped]; break;
+        }
+    }
+
+    return result;
+}
+
+
 @implementation IRCMessage
 
 - (id)init
@@ -31,33 +59,39 @@
     _sender = [IRCPrefix new];
     _command = @"";
     _timestamp = 0;
+    _tags = [NSMutableDictionary new];
     _params = [NSMutableArray new];
 
     NSMutableString* s = [line mutableCopy];
 
-    while ([s hasPrefix:@"@"]) {
-        NSString* t = [s getToken];
-        t = [t substringFromIndex:1];
-
-        int i = [t findCharacter:'='];
-        if (i < 0) {
-            continue;
-        }
-
-        NSString* key = [t substringToIndex:i];
-        NSString* value = [t substringFromIndex:i+1];
-
-        // Spec is http://ircv3.atheme.org/extensions/server-time-3.2
-        // ZNC has supported @t and @time keys and UnixTimestamp and ISO8601 dates
-        // in past releases.
-        // Attempt to support all previous formats.
-        if ([key isEqualToString:@"t"] || [key isEqualToString:@"time"]) {
-            if ([value contains:@"-"]) {
-                _timestamp = [NSDate timeIntervalFromISO8601String:value];
+    if ([s hasPrefix:@"@"]) {
+        NSString* tagSection = [[s getToken] substringFromIndex:1];
+        for (NSString* tag in [tagSection componentsSeparatedByString:@";"]) {
+            NSRange separator = [tag rangeOfString:@"="];
+            NSString* key = nil;
+            NSString* value = @"";
+            if (separator.location == NSNotFound) {
+                key = tag;
             }
             else {
-                _timestamp = [value longLongValue];
+                key = [tag substringToIndex:separator.location];
+                value = IRCv3UnescapeTagValue([tag substringFromIndex:NSMaxRange(separator)]);
             }
+
+            if (key.length) {
+                [_tags setObject:value forKey:key];
+            }
+        }
+    }
+
+    // ZNC historically used both t and time, with Unix and ISO-8601 values.
+    NSString* serverTime = [_tags objectForKey:@"time"] ?: [_tags objectForKey:@"t"];
+    if (serverTime.length) {
+        if ([serverTime contains:@"-"]) {
+            _timestamp = [NSDate timeIntervalFromISO8601String:serverTime];
+        }
+        else {
+            _timestamp = [serverTime longLongValue];
         }
     }
 
