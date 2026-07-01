@@ -17,8 +17,8 @@
 #import "NSStringHelper.h"
 #import "NSDictionaryHelper.h"
 
-#if !defined(TARGET_APP_STORE) && !defined(DISABLE_SPARKLE)
-#import "Sparkle/Sparkle.h"
+#if !defined(TARGET_APP_STORE)
+#import <Sparkle/Sparkle.h>
 #endif
 
 
@@ -62,11 +62,21 @@
 
 - (void)setUp
 {
-#if defined(TARGET_APP_STORE) || defined(DISABLE_SPARKLE)
+#if defined(TARGET_APP_STORE)
     [[_checkForUpdateItem menu] removeItem:_checkForUpdateItem];
 #else
-    _sparkleUpdater = [SUUpdater new];
-    [_sparkleUpdater setDelegate:_app];
+    NSBundle* bundle = [NSBundle mainBundle];
+    NSString* feedURL = [bundle objectForInfoDictionaryKey:@"SUFeedURL"];
+    NSString* publicKey = [bundle objectForInfoDictionaryKey:@"SUPublicEDKey"];
+    if (!feedURL.length || !publicKey.length) {
+        // Sparkle 2 requires an EdDSA-signed appcast. Keep the updater dormant
+        // until release infrastructure supplies both values.
+        [[_checkForUpdateItem menu] removeItem:_checkForUpdateItem];
+        return;
+    }
+
+    _sparkleUpdater = [[SPUStandardUpdaterController alloc] initWithUpdaterDelegate:(id)_app
+                                                                userDriverDelegate:nil];
     [_checkForUpdateItem setTarget:_sparkleUpdater];
     [_checkForUpdateItem setAction:@selector(checkForUpdates:)];
 #endif

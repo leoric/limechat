@@ -16,13 +16,17 @@ rake verify
 ```
 
 For local launch testing, `rake sign_ad_hoc` applies an ad-hoc signature with
-Hardened Runtime and the app's sandbox entitlements. Developer ID signing and
-notarization require credentials from an Apple Developer account and are not
-performed by this task.
+Hardened Runtime and the app's sandbox entitlements. Its test-only entitlement
+disables Library Validation because an ad-hoc identity cannot share a Developer
+Team ID with Sparkle. Developer ID builds keep Library Validation enabled.
+Developer ID signing and notarization require credentials from an Apple
+Developer account and are not performed by this task.
 
-The phase-one direct-distribution build intentionally disables the legacy
-Sparkle 1.5 updater because the bundled framework is Intel-only. Updates must
-be installed manually until the project migrates to Sparkle 2.
+The direct-distribution build embeds the Universal Sparkle 2.9.3 framework.
+The updater remains dormant until release infrastructure provides both an
+HTTPS `SUFeedURL` and its matching `SUPublicEDKey`. Generating the EdDSA key,
+publishing the appcast, and release signing are intentionally deferred to
+phase three.
 
 ## Author
 

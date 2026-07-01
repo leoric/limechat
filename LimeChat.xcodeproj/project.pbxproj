@@ -150,6 +150,8 @@
 		789A65EB2499631700D4C701 /* ChannelDialog.xib in Resources */ = {isa = PBXBuildFile; fileRef = 789A65CC2499631700D4C701 /* ChannelDialog.xib */; };
 		78A3004F15C38FB2003263AA /* UserNotificationController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A3004D15C38FB2003263AA /* UserNotificationController.m */; };
 		78AB172815C33374008CD998 /* NumericTextField.m in Sources */ = {isa = PBXBuildFile; fileRef = 78AB172615C33374008CD998 /* NumericTextField.m */; };
+		A10000012607010100000001 /* Sparkle.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78FA9F641085AA1400001F13 /* Sparkle.framework */; };
+		A10000022607010100000001 /* Sparkle.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 78FA9F641085AA1400001F13 /* Sparkle.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -169,7 +171,9 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				A10000022607010100000001 /* Sparkle.framework in Embed Frameworks */,
 			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -438,7 +442,6 @@
 		78AB172515C33374008CD998 /* NumericTextField.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = NumericTextField.h; sourceTree = "<group>"; };
 		78AB172615C33374008CD998 /* NumericTextField.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NumericTextField.m; sourceTree = "<group>"; };
 		78AB173515C373D1008CD998 /* NotificationController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = NotificationController.h; sourceTree = "<group>"; };
-		78C2D608115A428C00705817 /* dsa_pub.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = dsa_pub.pem; path = ../../etc/dsa_pub.pem; sourceTree = "<group>"; };
 		78C8911B1173806A002EED61 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		78F786AD15C3F30D00B7937A /* LimeChat.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = LimeChat.entitlements; sourceTree = "<group>"; };
 		78FA9F641085AA1400001F13 /* Sparkle.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Sparkle.framework; path = Frameworks/Sparkle.framework; sourceTree = "<group>"; };
@@ -450,6 +453,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				786E46EF187F1DF000CF139C /* Security.framework in Frameworks */,
+				A10000012607010100000001 /* Sparkle.framework in Frameworks */,
 				782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */,
 				782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */,
 				782DA8F512DB5A3800C07861 /* Carbon.framework in Frameworks */,
@@ -562,7 +566,6 @@
 			isa = PBXGroup;
 			children = (
 				78C8911B1173806A002EED61 /* Info.plist */,
-				78C2D608115A428C00705817 /* dsa_pub.pem */,
 			);
 			name = Normal;
 			path = ../Resources/Others/Normal;
@@ -1281,11 +1284,12 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					DISABLE_SPARKLE,
-					DEBUG_BUILD,
-				);
+				GCC_PREPROCESSOR_DEFINITIONS = DEBUG_BUILD;
 				INFOPLIST_FILE = Others/Normal/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MARKETING_VERSION = 2.47;
 				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1303,8 +1307,11 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GCC_PREPROCESSOR_DEFINITIONS = DISABLE_SPARKLE;
 				INFOPLIST_FILE = Others/Normal/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MARKETING_VERSION = 2.47;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;

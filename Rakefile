@@ -47,13 +47,24 @@ end
 desc 'Build and verify the Apple silicon and Intel slices'
 task :verify => :build do |t|
   executable_path = BUILT_APP_PATH + 'Contents/MacOS' + APP_SHORT_NAME
+  sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_executable_path = sparkle_path + 'Sparkle'
   sh "lipo \"#{executable_path}\" -verify_arch arm64 x86_64"
   sh "file \"#{executable_path}\""
+  sh "lipo \"#{sparkle_executable_path}\" -verify_arch arm64 x86_64"
+  sh "otool -L \"#{executable_path}\" | grep '@rpath/Sparkle.framework'"
 end
 
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|
-  sh "codesign --force --deep --sign - --options runtime --entitlements Resources/LimeChat.entitlements \"#{BUILT_APP_PATH}\""
+  sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_version_path = sparkle_path + 'Versions/B'
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'XPCServices/Installer.xpc'}\""
+  sh "codesign --force --sign - --options runtime --preserve-metadata=entitlements \"#{sparkle_version_path + 'XPCServices/Downloader.xpc'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'Autoupdate'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'Updater.app'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_path}\""
+  sh "codesign --force --sign - --options runtime --entitlements Resources/LimeChat-AdHoc.entitlements \"#{BUILT_APP_PATH}\""
   sh "codesign --verify --deep --strict --verbose=2 \"#{BUILT_APP_PATH}\""
 end
 
@@ -89,25 +100,9 @@ task :package_app do |t|
   TMP_PATH.rmtree
 end
 
+desc 'Generate a Sparkle 2 appcast (release infrastructure is deferred to phase 3)'
 task :appcast do |t|
-  package_fname = "#{APP_SHORT_NAME}_#{app_version}.tbz"
-  package_path = PACKAGES_PATH + package_fname
-  stat = File.stat(package_path)
-  
-  version = app_version
-  fsize = stat.size
-  ftime = stat.mtime.rfc2822
-  updates = parse_commit_log
-  dsa_signature = `ruby Frameworks/Sparkle/SigningTools/sign_update.rb #{package_path} etc/dsa_priv.pem`.chomp
-  
-  APPCAST_PATH.rmtree
-  e = ERB.new(File.open(APPCAST_TEMPLATE_PATH).read, nil, '-')
-  s = e.result(binding)
-  File.open(APPCAST_PATH, 'w') do |f|
-    f.write(s)
-  end
-  
-  sh "mate #{WEB_PATH}"
+  abort 'Sparkle 2 appcast generation requires the phase-3 EdDSA key and HTTPS release feed.'
 end
 
 task :web do |t|
