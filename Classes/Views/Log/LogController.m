@@ -12,21 +12,14 @@
 #import "ImageURLParser.h"
 #import "ImageDownloadManager.h"
 #import "LCFSystemInfo.h"
+#import "URLOpener.h"
 
 
 #define BOTTOM_EPSILON          20
 #define INLINE_IMAGE_MAX_SIZE   (5 * 1024 * 1024)
 
 
-@interface NSScrollView (NSScrollViewCompatibility)
-- (void)setAllowsHorizontalScrolling:(BOOL)value;
-@end
-
-@interface WebView (Private)
-- (void)setBackgroundColor:(NSColor *)color;
-@end
-
-@interface LogController () <WebFrameLoadDelegate, WebResourceLoadDelegate>
+@interface LogController () <WKNavigationDelegate>
 @end
 
 @implementation LogController
@@ -34,7 +27,6 @@
     LogPolicy* _policy;
     LogScriptEventSink* _sink;
     MarkedScroller* _scroller;
-    WebViewAutoScroll* _autoScroller;
 
     BOOL _becameVisible;
     BOOL _bottom;
@@ -50,6 +42,8 @@
     NSString* _html;
     BOOL _scrollBottom;
     int _scrollTop;
+    BOOL _viewingBottom;
+    NSArray* _markedScrollerPositions;
 }
 
 - (id)init
@@ -60,6 +54,8 @@
         _maxLines = 300;
         _lines = [NSMutableArray new];
         _highlightedLineNumbers = [NSMutableArray new];
+        _markedScrollerPositions = @[];
+        _viewingBottom = YES;
     }
     return self;
 }
@@ -67,8 +63,9 @@
 - (void)dealloc
 {
     if (_view) {
-        _view.frameLoadDelegate = nil;
-        _view.resourceLoadDelegate = nil;
+        _view.navigationDelegate = nil;
+        [_view.configuration.userContentController removeScriptMessageHandlerForName:@"limechat"];
+        [_view.configuration.userContentController removeScriptMessageHandlerForName:@"limechatState"];
         _view.keyDelegate = nil;
         _view.resizeDelegate = nil;
     }
@@ -111,17 +108,17 @@
 
     [_view removeFromSuperview];
     _view = [[LogView alloc] initWithFrame:NSZeroRect];
-    if ([_view respondsToSelector:@selector(setBackgroundColor:)]) {
-        [_view setBackgroundColor:_initialBackgroundColor];
+    if (@available(macOS 12.0, *)) {
+        _view.underPageBackgroundColor = _initialBackgroundColor;
     }
-    _view.frameLoadDelegate = self;
-    _view.UIDelegate = _policy;
-    _view.policyDelegate = _policy;
-    _view.resourceLoadDelegate = self;
+    WKUserContentController* scripts = _view.configuration.userContentController;
+    [scripts addScriptMessageHandler:_sink name:@"limechat"];
+    [scripts addScriptMessageHandler:_sink name:@"limechatState"];
+    _view.navigationDelegate = self;
     _view.keyDelegate = self;
     _view.resizeDelegate = self;
     _view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    [[_view mainFrame] loadHTMLString:[self initialDocument] baseURL:_theme.log.baseUrl];
+    [_view loadHTMLString:[self initialDocument] baseURL:_theme.log.baseUrl];
 }
 
 - (void)notifyDidBecomeVisible
@@ -135,10 +132,7 @@
 - (void)moveToTop
 {
     if (!_loaded) return;
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-//    DOMHTMLElement *body = doc.body;
-    doc.documentElement.scrollTop = 0;
+    [_view evaluateJavaScript:@"document.documentElement.scrollTop=0" completionHandler:nil];
 }
 
 - (void)moveToBottom
@@ -146,10 +140,8 @@
     _movingToBottom = NO;
 
     if (!_loaded) return;
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    doc.documentElement.scrollTop = body.scrollHeight;
+    [_view evaluateJavaScript:@"window.scrollTo(0,document.documentElement.scrollHeight)" completionHandler:nil];
+    _viewingBottom = YES;
 }
 
 - (BOOL)viewingBottom
@@ -161,20 +153,7 @@
         return YES;
     }
 
-    int viewHeight = _view.frame.size.height;
-    if (viewHeight == 0) {
-        return YES;
-    }
-
-    DOMHTMLDocument *doc = (DOMHTMLDocument *)_view.mainFrame.DOMDocument;
-    if (!doc) {
-        return YES;
-    }
-    DOMHTMLElement *body = doc.body;
-
-    int scrollHeight = body.scrollHeight;
-    int scrollTop = doc.documentElement.scrollTop;
-    return (scrollTop + viewHeight >= scrollHeight - BOTTOM_EPSILON);
+    return _viewingBottom;
 }
 
 - (void)savePosition
@@ -212,12 +191,9 @@
     [self savePosition];
     [self unmark];
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    DOMHTMLElement* e = (DOMHTMLElement *)[doc createElement:@"hr"];
-    [e setAttribute:@"id" value:@"mark"];
-    [body appendChild:e];
+    [_view evaluateJavaScript:
+        @"(function(){var e=document.createElement('hr');e.id='mark';document.body.appendChild(e);})()"
+           completionHandler:nil];
     ++_count;
 
     [self restorePosition];
@@ -227,50 +203,38 @@
 {
     if (!_loaded) return;
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument *)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement* e = (DOMHTMLElement *)[doc getElementById:@"mark"];
-    if (e) {
-        [[doc body] removeChild:e];
-        --_count;
-    }
+    [_view evaluateJavaScript:
+        @"(function(){var e=document.getElementById('mark');if(!e)return false;e.remove();return true;})()"
+           completionHandler:^(id result, NSError* error) {
+        if ([result boolValue] && self->_count > 0) --self->_count;
+    }];
 }
 
 - (void)goToMark
 {
     if (!_loaded) return;
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument *)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *e = (DOMHTMLElement *)[doc getElementById:@"mark"];
-    if (e) {
-        int y = 0;
-        DOMHTMLElement *t = e;
-        while (t) {
-            if ([t isKindOfClass:[DOMHTMLElement class]]) {
-                y += t.offsetTop;
-            }
-            t = (DOMHTMLElement *)[t parentNode];
-        }
-        doc.documentElement.scrollTop = y - 20;
-    }
+    [_view evaluateJavaScript:
+        @"(function(){var e=document.getElementById('mark');if(e)window.scrollTo(0,e.offsetTop-20);})()"
+           completionHandler:nil];
 }
 
 - (void)reloadTheme
 {
     if (!_loaded) return;
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument *)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    if (!body) return;
-
-    _html = body.innerHTML;
-    _scrollBottom = [self viewingBottom];
-    _scrollTop = doc.documentElement.scrollTop;
-
-    [[_view mainFrame] loadHTMLString:[self initialDocument] baseURL:_theme.log.baseUrl];
-    [_scroller setNeedsDisplay];
+    _loaded = NO;
+    [_view evaluateJavaScript:
+        @"({html:document.body.innerHTML,top:document.documentElement.scrollTop,"
+         "bottom:(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-20)})"
+           completionHandler:^(id result, NSError* error) {
+        NSDictionary* state = [result isKindOfClass:[NSDictionary class]] ? result : nil;
+        self->_html = [[state objectForKey:@"html"] copy];
+        self->_scrollBottom = [[state objectForKey:@"bottom"] boolValue];
+        self->_scrollTop = [[state objectForKey:@"top"] intValue];
+        [self->_view loadHTMLString:[self initialDocument] baseURL:self->_theme.log.baseUrl];
+        self->_scroller.needsDisplay = YES;
+    }];
 }
 
 - (void)clear
@@ -280,8 +244,8 @@
     _html = nil;
     _loaded = NO;
 
-    [[_view mainFrame] loadHTMLString:[self initialDocument] baseURL:_theme.log.baseUrl];
-    [_scroller setNeedsDisplay];
+    [_view loadHTMLString:[self initialDocument] baseURL:_theme.log.baseUrl];
+    _scroller.needsDisplay = YES;
 }
 
 - (void)changeTextSize:(BOOL)bigger
@@ -298,6 +262,15 @@
     [self restorePosition];
 }
 
+- (NSString*)javaScriptLiteral:(id)value
+{
+    id object = value ?: [NSNull null];
+    NSData* data = [NSJSONSerialization dataWithJSONObject:@[object] options:0 error:NULL];
+    NSString* array = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    if (array.length < 2) return @"null";
+    return [array substringWithRange:NSMakeRange(1, array.length - 2)];
+}
+
 - (void)expandImage:(NSString*)url lineNumber:(int)aLineNumber imageIndex:(int)imageIndex contentLength:(long long)contentLength contentType:(NSString*)contentType
 {
     if (!_loaded) return;
@@ -312,74 +285,25 @@
         return;
     }
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-
     NSString* lineIdStr = [NSString stringWithFormat:@"line%d", aLineNumber];
-    DOMHTMLElement* lineElement = (DOMHTMLElement *)[doc getElementById:lineIdStr];
-    if (lineElement) {
-        DOMHTMLElement* messageTag = nil;
-
-        DOMNodeList* nodeList = [lineElement childNodes];
-        int nodeCount = [nodeList length];
-        for (int i=0; i<nodeCount; ++i) {
-            DOMHTMLElement* node = (DOMHTMLElement *)[nodeList item:i];
-            if ([node isKindOfClass:[DOMHTMLElement class]]) {
-                NSString* klass = [node className];
-                if ([klass isEqualToString:@"message"]) {
-                    messageTag = node;
-                    break;
-                }
-            }
-        }
-
-        if (messageTag) {
-            DOMElement* beforeTag = nil;
-
-            DOMNodeList* nodeList = [messageTag childNodes];
-            int nodeCount = [nodeList length];
-            for (int i=0; i<nodeCount; ++i) {
-                DOMHTMLElement* node = (DOMHTMLElement *)[nodeList item:i];
-                if ([node isKindOfClass:[DOMHTMLBRElement class]]) {
-                    beforeTag = node;
-                }
-                else if ([node isKindOfClass:[DOMHTMLAnchorElement class]]) {
-                    if ([node hasAttribute:@"imageindex"]) {
-                        NSString* indexStr = [node getAttribute:@"imageindex"];
-                        int index = [indexStr intValue];
-                        if (index < imageIndex) {
-                            beforeTag = node;
-                        }
-                    }
-                }
-            }
-
-            if (!beforeTag) {
-                DOMElement* brTag = [doc createElement:@"br"];
-                [messageTag appendChild:brTag];
-                beforeTag = brTag;
-            }
-
-            [self savePosition];
-
-            DOMHTMLElement* imageAnchorTag = (DOMHTMLElement *)[doc createElement:@"a"];
-            [imageAnchorTag setAttribute:@"href" value:url];
-            [imageAnchorTag setAttribute:@"imageindex" value:[NSString stringWithFormat:@"%d", imageIndex]];
-
-            NSString* imageAnchorTagContent = [NSString stringWithFormat:@"<img src=\"%@\" class=\"inlineimage\"/>", url];
-            [imageAnchorTag setInnerHTML:imageAnchorTagContent];
-
-            DOMElement* after = [beforeTag nextElementSibling];
-            if (after) {
-                [messageTag insertBefore:imageAnchorTag refChild:after];
-            }
-            else {
-                [messageTag appendChild:imageAnchorTag];
-            }
-
-            [self restorePositionWithDelay];
-        }
-    }
+    NSString* script = [NSString stringWithFormat:
+        @"(function(){"
+         "var line=document.getElementById(%@);if(!line)return;"
+         "var message=line.querySelector('.message');if(!message)return;"
+         "var nodes=Array.from(message.children);"
+         "var before=null;"
+         "nodes.forEach(function(n){"
+         " if(n.tagName==='BR')before=n;"
+         " else if(n.tagName==='A'&&n.hasAttribute('imageindex')&&parseInt(n.getAttribute('imageindex'))<%d)before=n;"
+         "});"
+         "if(!before){before=document.createElement('br');message.appendChild(before);}"
+         "var a=document.createElement('a');a.href=%@;a.setAttribute('imageindex','%d');"
+         "var img=document.createElement('img');img.src=%@;img.className='inlineimage';a.appendChild(img);"
+         "before.insertAdjacentElement('afterend',a);"
+         "})()",
+         [self javaScriptLiteral:lineIdStr], imageIndex,
+         [self javaScriptLiteral:url], imageIndex, [self javaScriptLiteral:url]];
+    [_view evaluateJavaScript:script completionHandler:nil];
 }
 
 - (void)limitNumberOfLines
@@ -389,82 +313,27 @@
     int n = _count - _maxLines;
     if (!_loaded || n <= 0 || _count <= 0) return;
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    DOMNodeList* nodeList = body.childNodes;
+    NSString* script = [NSString stringWithFormat:
+        @"(function(n){"
+         "var body=document.body,nodes=Array.from(body.children),atBottom=window.limechatAtBottom;"
+         "var top=document.documentElement.scrollTop,delta=0;"
+         "if(!atBottom&&nodes.length>n&&nodes[0]&&nodes[n])delta=nodes[n].offsetTop-nodes[0].offsetTop;"
+         "for(var i=Math.min(n,nodes.length)-1;i>=0;i--)nodes[i].remove();"
+         "if(!atBottom&&delta>0)document.documentElement.scrollTop=top-delta;"
+         "})(%d)", n];
+    [_view evaluateJavaScript:script completionHandler:nil];
 
-    BOOL viewingBottom = [self viewingBottom];
-
-    // calculate scroll delta
-    int top = 0;
-    int delta = 0;
-    if (!viewingBottom) {
-        // remeber scroll top
-        top = doc.documentElement.scrollTop;
-
-        if (n < [nodeList length]) {
-            DOMHTMLElement* firstNode = (DOMHTMLElement *)[nodeList item:0];
-            DOMHTMLElement* node = (DOMHTMLElement *)[nodeList item:n];
-            if ([node isKindOfClass:[DOMHTMLHRElement class]]) {
-                DOMHTMLElement* nextSibling = (DOMHTMLElement *)node.nextSibling;
-                if (nextSibling) {
-                    node = nextSibling;
-                }
-            }
-            if (node) {
-                delta = [[node valueForKey:@"offsetTop"] intValue] - [[firstNode valueForKey:@"offsetTop"] intValue];
-            }
-        }
-    }
-
-    // remove lines
-    //
-    // note:
-    //   removing from the tail is around 6x faster
-    //
-    for (int i=n-1; i>=0; --i) {
-        DOMHTMLElement* node = (DOMHTMLElement *)[nodeList item:i];
-        [body removeChild:node];
-    }
-
-    if (!viewingBottom) {
-        // scroll back by delta
-        if (delta > 0) {
-            doc.documentElement.scrollTop = top - delta;
-        }
-    }
-
-    // updating highlighted line numbers
-    if (_highlightedLineNumbers.count > 0) {
-        DOMNodeList* nodeList = body.childNodes;
-        if (nodeList.length) {
-            DOMHTMLElement* firstNode = (DOMHTMLElement *)[nodeList item:0];
-            if (firstNode) {
-                NSString* lineId = [firstNode valueForKey:@"id"];
-                if (lineId && lineId.length > 4) {
-                    NSString* lineNumStr = [lineId substringFromIndex:4];	// 4 is length of "line"
-                    int lineNum = [lineNumStr intValue];
-                    while (_highlightedLineNumbers.count) {
-                        int i = [[_highlightedLineNumbers objectAtIndex:0] intValue];
-                        if (lineNum <= i) break;
-                        [_highlightedLineNumbers removeObjectAtIndex:0];
-                    }
-                }
-            }
-        }
-        else {
-            [_highlightedLineNumbers removeAllObjects];
-        }
-    }
-    else {
-        [_highlightedLineNumbers removeAllObjects];
+    int firstRemainingLine = _lineNumber - (_count - n);
+    while (_highlightedLineNumbers.count &&
+           [[_highlightedLineNumbers objectAtIndex:0] intValue] < firstRemainingLine) {
+        [_highlightedLineNumbers removeObjectAtIndex:0];
     }
 
     _count -= n;
     if (_count < 0) _count = 0;
 
-    [_scroller setNeedsDisplay];
+    _scroller.needsDisplay = YES;
+    [self updateMarkedScrollerPositions];
 }
 
 - (void)setNeedsLimitNumberOfLines
@@ -590,18 +459,18 @@
     ++_lineNumber;
     ++_count;
 
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    DOMHTMLElement* div = (DOMHTMLElement *)[doc createElement:@"div"];
-    [div setInnerHTML:aHtml];
-
-    for (NSString* key in attrs) {
-        NSString* value = [attrs objectForKey:key];
-        [div setAttribute:key value:value];
-    }
-    [div setAttribute:@"id" value:[NSString stringWithFormat:@"line%d", currentLineNumber]];
-    [body appendChild:div];
+    NSMutableDictionary* attributes = [attrs mutableCopy];
+    [attributes setObject:[NSString stringWithFormat:@"line%d", currentLineNumber] forKey:@"id"];
+    NSString* script = [NSString stringWithFormat:
+        @"(function(html,attrs){"
+         "var atBottom=window.limechatAtBottom;"
+         "var div=document.createElement('div');div.innerHTML=html;"
+         "Object.keys(attrs).forEach(function(k){div.setAttribute(k,attrs[k]);});"
+         "document.body.appendChild(div);"
+         "if(atBottom)window.scrollTo(0,document.documentElement.scrollHeight);"
+         "})(%@,%@)",
+         [self javaScriptLiteral:aHtml], [self javaScriptLiteral:attributes]];
+    [_view evaluateJavaScript:script completionHandler:nil];
 
     if (_maxLines > 0 && _count > _maxLines) {
         [self setNeedsLimitNumberOfLines];
@@ -613,8 +482,9 @@
 
     if (_scroller) {
         [_scroller updateScroller];
-        [_scroller setNeedsDisplay];
+        _scroller.needsDisplay = YES;
     }
+    [self updateMarkedScrollerPositions];
 
     [self restorePositionWithDelay];
 }
@@ -804,24 +674,11 @@
 
 - (void)setUpScroller
 {
-    WebFrameView* frame = [[_view mainFrame] frameView];
-    if (!frame) return;
-
-    NSScrollView* scrollView = nil;
-    for (NSView* v in [frame subviews]) {
-        if ([v isKindOfClass:[NSScrollView class]]) {
-            scrollView = (NSScrollView*)v;
-            break;
-        }
-    }
-
+    NSScrollView* scrollView = [self scrollViewInView:_view];
     if (!scrollView) return;
 
     [scrollView setHasHorizontalScroller:NO];
-    if ([scrollView respondsToSelector:@selector(setAllowsHorizontalScrolling:)]) {
-        [scrollView setAllowsHorizontalScrolling:NO];
-    }
-    [[_view windowScriptObject] evaluateWebScript:@"document.body.style.overflowX='hidden';"];
+    scrollView.horizontalScrollElasticity = NSScrollElasticityNone;
 
     NSScroller* old = [scrollView verticalScroller];
     if (old && ![old isKindOfClass:[MarkedScroller class]]) {
@@ -834,87 +691,86 @@
     }
 }
 
-#pragma mark - WebView Delegate
-
-- (void)webView:(WebView *)sender didClearWindowObject:(WebScriptObject *)windowObject forFrame:(WebFrame *)frame
+- (NSScrollView*)scrollViewInView:(NSView*)view
 {
-    [[_view windowScriptObject] setValue:_sink forKey:@"app"];
+    for (NSView* child in view.subviews) {
+        if ([child isKindOfClass:[NSScrollView class]]) {
+            return (NSScrollView*)child;
+        }
+        NSScrollView* result = [self scrollViewInView:child];
+        if (result) return result;
+    }
+    return nil;
 }
 
-- (void)webView:(WebView *)sender didFinishLoadForFrame:(WebFrame *)frame
+#pragma mark - WKWebView Delegate
+
+- (NSString*)logJavaScriptBridge
 {
-    _loaded = YES;
-    _loadingImages = 0;
-    [self setUpScroller];
-
-    if (!_autoScroller) {
-        _autoScroller = [WebViewAutoScroll new];
-    }
-    _autoScroller.webFrame = _view.mainFrame.frameView;
-    _autoScroller.scroller = _scroller;
-
-    if (_html) {
-        DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-        if (doc) {
-            DOMHTMLElement *body = doc.body;
-            body.innerHTML = _html;
-            _html = nil;
-
-            if (_scrollBottom) {
-                [self moveToBottom];
-            } else if (_scrollTop) {
-                doc.documentElement.scrollTop = _scrollTop;
-            }
-        }
-    }
-    else {
-        [self moveToBottom];
-        _bottom = YES;
-    }
-
-    for (LogLine* line in _lines) {
-        [self print:line];
-    }
-    [_lines removeAllObjects];
-
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (!doc) return;
-    DOMHTMLElement *body = doc.body;
-    DOMHTMLElement* e = (DOMHTMLElement *)body.firstChild;
-    while (e) {
-        DOMHTMLElement* next = (DOMHTMLElement *)e.nextSibling;
-        if (![e isKindOfClass:[DOMHTMLDivElement class]] && ![e isKindOfClass:[DOMHTMLHRElement class]]) {
-            [body removeChild:e];
-        }
-        e = next;
-    }
-
     NSMutableString* s = [NSMutableString string];
+    [s appendString:
+     @"window.limechatPost=function(action,value){"
+      " window.webkit.messageHandlers.limechat.postMessage({action:action,value:value==null?'':value});"
+      "};"
+      "window.app={"
+      " onDblClick:function(v){limechatPost('doubleClick',v);},"
+      " shouldStopDoubleClick:function(e){return e&&e.detail>1;},"
+      " setUrl:function(v){limechatPost('url',v);},"
+      " setAddr:function(v){limechatPost('address',v);},"
+      " setNick:function(v){limechatPost('nick',v);},"
+      " setChan:function(v){limechatPost('channel',v);},"
+      " print:function(v){limechatPost('print',String(v));}"
+      "};"
+      "window.limechatAtBottom=true;"
+      "window.limechatReportScroll=function(){"
+      " window.limechatAtBottom=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-20;"
+      " window.webkit.messageHandlers.limechatState.postMessage({action:'scroll',bottom:window.limechatAtBottom,top:document.documentElement.scrollTop});"
+      "};"
+      "document.addEventListener('scroll',window.limechatReportScroll,{passive:true});"
+      "document.addEventListener('selectionchange',function(){"
+      " window.webkit.messageHandlers.limechatState.postMessage({action:'selection',value:String(window.getSelection())});"
+      "});"
+      "document.addEventListener('contextmenu',function(e){"
+      " e.preventDefault();e.stopImmediatePropagation();"
+      " var t=e.target,type='normal',value='';"
+      " var m=t.closest('a.url');"
+      " if(m){type='url';value=m.href;}"
+      " else if((m=t.closest('.address'))){type='address';value=m.textContent;}"
+      " else if((m=t.closest('.sender'))){var l=m.closest('.line');type='nick';value=l?l.getAttribute('nick'):m.textContent;}"
+      " else if((m=t.closest('.channel'))){type='channel';value=m.textContent;}"
+      " window.webkit.messageHandlers.limechatState.postMessage({action:'context',type:type,value:value,x:e.clientX,y:e.clientY});"
+      "},true);"
+      "document.addEventListener('load',function(e){"
+      " if(e.target&&e.target.tagName==='IMG'&&window.limechatAtBottom)window.scrollTo(0,document.documentElement.scrollHeight);"
+      "},true);"
+      "document.body.style.overflowX='hidden';"
+     ];
 
     if (_console) {
         [s appendString:
-         @"function on_dblclick() {"
-         @"  var t = event.target;"
+         @"function on_dblclick(e) {"
+         @"  e=e||window.event;var t=e.target;"
          @"  while (t && !(t.tagName == 'DIV' && t.className.match(/^line /))) {"
          @"    t = t.parentNode;"
          @"  }"
          @"  if (t) {"
          @"    app.onDblClick(t.getAttribute('clickinfo'));"
          @"  }"
-         @"  event.stopPropagation();"
+         @"  e.stopPropagation();"
          @"}"
-         @"function on_mousedown() {"
-         @"  if (app.shouldStopDoubleClick(event)) {"
-         @"    event.preventDefault();"
+         @"function on_mousedown(e) {"
+         @"  e=e||window.event;"
+         @"  if (app.shouldStopDoubleClick(e)) {"
+         @"    e.preventDefault();"
          @"  }"
-         @"  event.stopPropagation();"
+         @"  e.stopPropagation();"
          @"}"
-         @"function on_url() {"
-         @"  var t = event.target;"
+         @"function on_url(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setUrl(t.innerHTML);"
          @"}"
-         @"function on_addr() {"
-         @"  var t = event.target;"
+         @"function on_addr(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setAddr(t.innerHTML);"
          @"}"
          @"document.addEventListener('mousedown', on_mousedown, false);"
@@ -922,72 +778,110 @@
     }
     else {
         [s appendString:
-         @"function on_url() {"
-         @"  var t = event.target;"
+         @"function on_url(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setUrl(t.innerHTML);"
          @"}"
-         @"function on_addr() {"
-         @"  var t = event.target;"
+         @"function on_addr(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setAddr(t.innerHTML);"
          @"}"
-         @"function on_nick() {"
-         @"  var t = event.target;"
+         @"function on_nick(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setNick(t.parentNode.getAttribute('nick'));"
          @"}"
-         @"function on_chname() {"
-         @"  var t = event.target;"
+         @"function on_chname(e) {"
+         @"  var t=(e||window.event).target;"
          @"  app.setChan(t.innerHTML);"
          @"}"
          ];
     }
+    return s;
+}
 
-    [[_view windowScriptObject] evaluateWebScript:s];
+- (void)finishLoadingDocument
+{
+    void (^flushLines)(void) = ^{
+        for (LogLine* line in self->_lines) {
+            [self print:line];
+        }
+        [self->_lines removeAllObjects];
+        [self updateMarkedScrollerPositions];
+    };
 
-    // evaluate theme js
-    if (_theme.js.content.length) {
-        [[_view windowScriptObject] evaluateWebScript:_theme.js.content];
+    if (_html) {
+        NSString* html = _html;
+        _html = nil;
+        NSString* script = [NSString stringWithFormat:
+            @"document.body.innerHTML=%@;"
+             "if(%@)window.scrollTo(0,document.documentElement.scrollHeight);"
+             "else document.documentElement.scrollTop=%d;",
+             [self javaScriptLiteral:html], _scrollBottom ? @"true" : @"false", _scrollTop];
+        [_view evaluateJavaScript:script completionHandler:^(id result, NSError* error) {
+            flushLines();
+        }];
+    }
+    else {
+        [self moveToBottom];
+        _bottom = YES;
+        flushLines();
     }
 }
 
-- (id)webView:(WebView *)sender identifierForInitialRequest:(NSURLRequest *)request fromDataSource:(WebDataSource *)dataSource
+- (void)webView:(WKWebView*)webView didFinishNavigation:(WKNavigation*)navigation
 {
-    NSString* scheme = [[[request URL] scheme] lowercaseString];
-    if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"]) {
-        if (_loadingImages == 0) {
-            [self savePosition];
-        }
-        ++_loadingImages;
-        return self;
-    }
-    return nil;
-}
+    _loaded = YES;
+    _loadingImages = 0;
+    _viewingBottom = YES;
+    [self setUpScroller];
 
-- (void)webView:(WebView *)sender resource:(id)identifier didFinishLoadingFromDataSource:(WebDataSource *)dataSource
-{
-    if (identifier) {
-        if (_loadingImages > 0) {
-            --_loadingImages;
-        }
-        if (_loadingImages == 0) {
-            [self restorePosition];
-        }
-    }
-}
-
-- (NSURLRequest *)webView:(WebView *)sender resource:(id)identifier willSendRequest:(NSURLRequest *)request redirectResponse:(NSURLResponse *)redirectResponse fromDataSource:(WebDataSource *)dataSource;
-{
-    if ([[[request URL] host] hasSuffix:@"pixiv.net"]) {
-        NSMutableURLRequest* req = nil;
-        if ([request isKindOfClass:[NSMutableURLRequest class]]) {
-            req = (NSMutableURLRequest*)request;
+    NSString* bridge = [self logJavaScriptBridge];
+    [_view evaluateJavaScript:bridge completionHandler:^(id result, NSError* error) {
+        if (self->_theme.js.content.length) {
+            [self->_view evaluateJavaScript:self->_theme.js.content completionHandler:^(id themeResult, NSError* themeError) {
+                [self finishLoadingDocument];
+            }];
         }
         else {
-            req = [request mutableCopy];
+            [self finishLoadingDocument];
         }
-        [req setValue:@"http://www.pixiv.net" forHTTPHeaderField:@"Referer"];
-        return req;
+    }];
+}
+
+- (void)webView:(WKWebView*)webView decidePolicyForNavigationAction:(WKNavigationAction*)navigationAction decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler
+{
+    if (navigationAction.navigationType == WKNavigationTypeLinkActivated) {
+        [URLOpener open:navigationAction.request.URL];
+        decisionHandler(WKNavigationActionPolicyCancel);
+        return;
     }
-    return request;
+    decisionHandler(WKNavigationActionPolicyAllow);
+}
+
+- (void)logViewScriptMessage:(NSDictionary*)body
+{
+    NSString* action = [body objectForKey:@"action"];
+    if ([action isEqualToString:@"selection"]) {
+        NSString* selection = [body objectForKey:@"value"];
+        [_view updateSelection:[selection isKindOfClass:[NSString class]] ? selection : nil];
+    }
+    else if ([action isEqualToString:@"scroll"]) {
+        _viewingBottom = [[body objectForKey:@"bottom"] boolValue];
+        _scrollTop = [[body objectForKey:@"top"] intValue];
+        [_scroller updateScroller];
+    }
+    else if ([action isEqualToString:@"context"]) {
+        NSDictionary* context = @{
+            @"type": [body objectForKey:@"type"] ?: @"normal",
+            @"value": [body objectForKey:@"value"] ?: @""
+        };
+        NSMenu* menu = [_policy logView:_view menuForContext:context];
+        if (menu.numberOfItems) {
+            CGFloat x = [[body objectForKey:@"x"] doubleValue];
+            CGFloat y = NSHeight(_view.bounds) - [[body objectForKey:@"y"] doubleValue];
+            [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(x, y) inView:_view];
+        }
+    }
 }
 
 #pragma mark - LogView Delegate
@@ -1014,23 +908,31 @@
 
 #pragma mark - MarkedScroller Delegate
 
-- (NSArray*)markedScrollerPositions:(MarkedScroller*)sender
+- (void)updateMarkedScrollerPositions
 {
-    NSMutableArray* result = [NSMutableArray array];
-
-    DOMHTMLDocument *doc = (DOMHTMLDocument*)_view.mainFrame.DOMDocument;
-    if (doc) {
-        for (NSNumber* n in _highlightedLineNumbers) {
-            NSString* key = [NSString stringWithFormat:@"line%d", [n intValue]];
-            DOMHTMLElement* e = (DOMHTMLElement *)[doc getElementById:key];
-            if (e) {
-                int pos = [[e valueForKey:@"offsetTop"] intValue] + [[e valueForKey:@"offsetHeight"] intValue] / 2;
-                [result addObject:@(pos)];
-            }
-        }
+    if (!_loaded || !_highlightedLineNumbers.count) {
+        _markedScrollerPositions = @[];
+        _scroller.needsDisplay = YES;
+        return;
     }
 
-    return result;
+    NSMutableArray* ids = [NSMutableArray array];
+    for (NSNumber* number in _highlightedLineNumbers) {
+        [ids addObject:[NSString stringWithFormat:@"line%d", number.intValue]];
+    }
+    NSString* script = [NSString stringWithFormat:
+        @"(%@).map(function(id){var e=document.getElementById(id);return e?e.offsetTop+e.offsetHeight/2:null;})"
+         ".filter(function(v){return v!==null;})",
+         [self javaScriptLiteral:ids]];
+    [_view evaluateJavaScript:script completionHandler:^(id result, NSError* error) {
+        self->_markedScrollerPositions = [result isKindOfClass:[NSArray class]] ? result : @[];
+        self->_scroller.needsDisplay = YES;
+    }];
+}
+
+- (NSArray*)markedScrollerPositions:(MarkedScroller*)sender
+{
+    return _markedScrollerPositions;
 }
 
 - (NSColor*)markedScrollerColor:(MarkedScroller*)sender

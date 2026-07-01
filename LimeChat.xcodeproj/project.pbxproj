@@ -119,7 +119,6 @@
 		782DA8DE12DB5A3800C07861 /* ListDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 7835FB911177341D005DC0B4 /* ListDialog.m */; };
 		782DA8ED12DB5A3800C07861 /* CustomJSFile.m in Sources */ = {isa = PBXBuildFile; fileRef = 780FF69E11813BC3003C7648 /* CustomJSFile.m */; };
 		782DA8EE12DB5A3800C07861 /* ImageURLParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 780C67C711822AFF00CB739F /* ImageURLParser.m */; };
-		782DA8EF12DB5A3800C07861 /* WebViewAutoScroll.m in Sources */ = {isa = PBXBuildFile; fileRef = 780C685D118230EE00CB739F /* WebViewAutoScroll.m */; };
 		782DA8F012DB5A3800C07861 /* IgnoreItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 789ED3F21193EF4400CFC0B2 /* IgnoreItem.m */; };
 		782DA8F112DB5A3800C07861 /* IgnoreItemSheet.m in Sources */ = {isa = PBXBuildFile; fileRef = 789ED4831193F9EB00CFC0B2 /* IgnoreItemSheet.m */; };
 		782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
@@ -189,8 +188,6 @@
 		780B7F202499CF800035674F /* App.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App.xcassets; sourceTree = "<group>"; };
 		780C67C611822AFF00CB739F /* ImageURLParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageURLParser.h; sourceTree = "<group>"; };
 		780C67C711822AFF00CB739F /* ImageURLParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageURLParser.m; sourceTree = "<group>"; };
-		780C685C118230EE00CB739F /* WebViewAutoScroll.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WebViewAutoScroll.h; sourceTree = "<group>"; };
-		780C685D118230EE00CB739F /* WebViewAutoScroll.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = WebViewAutoScroll.m; sourceTree = "<group>"; };
 		780FF69D11813BC3003C7648 /* CustomJSFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CustomJSFile.h; sourceTree = "<group>"; };
 		780FF69E11813BC3003C7648 /* CustomJSFile.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CustomJSFile.m; sourceTree = "<group>"; };
 		781A35CE180B8A8D009E88FC /* LCFSystemInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LCFSystemInfo.h; sourceTree = "<group>"; };
@@ -913,8 +910,6 @@
 				78A8C18C11737F660044E7A1 /* LogScriptEventSink.m */,
 				78A8C18D11737F660044E7A1 /* LogView.h */,
 				78A8C18E11737F660044E7A1 /* LogView.m */,
-				780C685C118230EE00CB739F /* WebViewAutoScroll.h */,
-				780C685D118230EE00CB739F /* WebViewAutoScroll.m */,
 				780C67C611822AFF00CB739F /* ImageURLParser.h */,
 				780C67C711822AFF00CB739F /* ImageURLParser.m */,
 			);
@@ -1142,7 +1137,6 @@
 				782DA8DE12DB5A3800C07861 /* ListDialog.m in Sources */,
 				782DA8ED12DB5A3800C07861 /* CustomJSFile.m in Sources */,
 				782DA8EE12DB5A3800C07861 /* ImageURLParser.m in Sources */,
-				782DA8EF12DB5A3800C07861 /* WebViewAutoScroll.m in Sources */,
 				782DA8F012DB5A3800C07861 /* IgnoreItem.m in Sources */,
 				782DA8F112DB5A3800C07861 /* IgnoreItemSheet.m in Sources */,
 				780844D3134CD34B003BB84C /* ImageDownloadManager.m in Sources */,

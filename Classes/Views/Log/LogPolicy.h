@@ -2,13 +2,11 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import <Cocoa/Cocoa.h>
-#import <WebKit/WebKit.h>
-
-
 @class MenuController;
+@class LogView;
 
 
-@interface LogPolicy : NSObject <WebUIDelegate, WebPolicyDelegate>
+@interface LogPolicy : NSObject
 
 @property (nonatomic, weak) MenuController* menuController;
 @property (nonatomic) NSMenu* menu;
@@ -20,5 +18,7 @@
 @property (nonatomic) NSString* addr;
 @property (nonatomic) NSString* nick;
 @property (nonatomic) NSString* chan;
+
+- (NSMenu*)logView:(LogView*)view menuForContext:(NSDictionary*)context;
 
 @end

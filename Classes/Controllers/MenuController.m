@@ -584,14 +584,16 @@
 {
     IRCTreeItem* sel = _world.selected;
     if (!sel) return;
-    NSString* s = [sel.log.view contentString];
-    [[NSPasteboard generalPasteboard] setStringContent:s];
+    [sel.log.view contentStringWithCompletion:^(NSString* content) {
+        [[NSPasteboard generalPasteboard] setStringContent:content];
+    }];
 }
 
 - (void)onCopyConsoleLogAsHtml:(id)sender
 {
-    NSString* s = [_world.consoleLog.view contentString];
-    [[NSPasteboard generalPasteboard] setStringContent:s];
+    [_world.consoleLog.view contentStringWithCompletion:^(NSString* content) {
+        [[NSPasteboard generalPasteboard] setStringContent:content];
+    }];
 }
 
 - (void)onMarkScrollback:(id)sender

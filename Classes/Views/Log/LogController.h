@@ -8,7 +8,6 @@
 #import "LogLine.h"
 #import "MarkedScroller.h"
 #import "ViewTheme.h"
-#import "WebViewAutoScroll.h"
 
 
 @class IRCWorld;
@@ -50,5 +49,6 @@
 - (BOOL)print:(LogLine*)line;
 
 - (void)logViewOnDoubleClick:(NSString*)e;
+- (void)logViewScriptMessage:(NSDictionary*)message;
 
 @end
