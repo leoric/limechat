@@ -6,6 +6,7 @@
 #import "ViewTheme.h"
 #import "LimeChatApplication.h"
 #import "SoundWrapper.h"
+#import "ChannelHistory.h"
 
 
 #define LINES_MIN			100
@@ -327,6 +328,27 @@
     }];
 
     _transcriptFolderOpenPanel = d;
+}
+
+#pragma mark - Channel History
+
+- (void)onClearHistory:(id)sender
+{
+    NSAlert* alert = [NSAlert new];
+    alert.messageText = @"Clear saved channel history?";
+    alert.informativeText = @"This removes restored scrollback from every network and channel. Messages currently visible remain until LimeChat is restarted.";
+    [alert addButtonWithTitle:@"Clear History"];
+    [alert addButtonWithTitle:@"Cancel"];
+
+    [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result != NSAlertFirstButtonReturn) return;
+
+        NSError* error = nil;
+        if (![ChannelHistory clearAllHistory:&error]) {
+            NSAlert* errorAlert = [NSAlert alertWithError:error];
+            [errorAlert beginSheetModalForWindow:self.window completionHandler:nil];
+        }
+    }];
 }
 
 #pragma mark - Theme

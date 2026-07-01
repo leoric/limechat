@@ -11,6 +11,8 @@
 
 @interface ChannelHistory : NSObject
 
++ (BOOL)clearAllHistory:(NSError**)error;
+
 - (id)initWithClient:(IRCClient*)client channel:(IRCChannel*)channel;
 - (NSArray*)loadLinesWithLimit:(NSUInteger)limit;
 - (void)appendLine:(LogLine*)line limit:(NSUInteger)limit;

@@ -498,14 +498,25 @@
                                             </connections>
                                         </textField>
                                         <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="history-restore-checkbox">
-                                            <rect key="frame" x="235" y="228" width="185" height="18"/>
+                                            <rect key="frame" x="230" y="228" width="142" height="18"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                            <buttonCell key="cell" type="check" title="Restore after restart" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="history-restore-checkbox-cell">
+                                            <buttonCell key="cell" type="check" title="Restore history" bezelStyle="regularSquare" imagePosition="left" alignment="left" state="on" inset="2" id="history-restore-checkbox-cell">
                                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                 <font key="font" metaFont="system"/>
                                             </buttonCell>
                                             <connections>
                                                 <binding destination="1247" name="value" keyPath="values.Preferences.General.restore_scrollback" id="history-restore-checkbox-binding"/>
+                                            </connections>
+                                        </button>
+                                        <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="history-clear-button">
+                                            <rect key="frame" x="367" y="219" width="70" height="32"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <buttonCell key="cell" type="push" title="Clear…" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="history-clear-button-cell">
+                                                <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
+                                                <font key="font" metaFont="system"/>
+                                            </buttonCell>
+                                            <connections>
+                                                <action selector="onClearHistory:" target="-2" id="history-clear-button-action"/>
                                             </connections>
                                         </button>
                                         <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="3983">

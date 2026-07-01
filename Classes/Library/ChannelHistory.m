@@ -10,6 +10,26 @@
 
 static NSString* const ChannelHistoryLinesKey = @"lines";
 static const NSUInteger ChannelHistoryFormatVersion = 1;
+static NSHashTable* ChannelHistoryInstances;
+
+
+static NSString* ChannelHistoryBasePath(void)
+{
+    NSString* applicationSupportPath = NSHomeDirectory();
+    NSArray* urls = [[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory
+                                                            inDomains:NSUserDomainMask];
+    if (urls.count) {
+        applicationSupportPath = [[urls objectAtIndex:0] path];
+    }
+
+#ifdef TARGET_APP_STORE
+    applicationSupportPath = [applicationSupportPath stringByAppendingPathComponent:[[NSBundle mainBundle] bundleIdentifier]];
+#else
+    applicationSupportPath = [applicationSupportPath stringByAppendingPathComponent:@"LimeChat"];
+#endif
+
+    return [applicationSupportPath stringByAppendingPathComponent:@"History"];
+}
 
 
 @implementation ChannelHistory
@@ -20,33 +40,39 @@ static const NSUInteger ChannelHistoryFormatVersion = 1;
     BOOL _writeScheduled;
 }
 
++ (void)initialize
+{
+    if (self == [ChannelHistory class]) {
+        ChannelHistoryInstances = [NSHashTable weakObjectsHashTable];
+    }
+}
+
++ (BOOL)clearAllHistory:(NSError**)error
+{
+    for (ChannelHistory* history in ChannelHistoryInstances.allObjects) {
+        [history clear];
+    }
+
+    NSString* path = ChannelHistoryBasePath();
+    NSFileManager* fileManager = [NSFileManager defaultManager];
+    if (![fileManager fileExistsAtPath:path]) return YES;
+    return [fileManager removeItemAtPath:path error:error];
+}
+
 - (id)initWithClient:(IRCClient*)client channel:(IRCChannel*)channel
 {
     self = [super init];
     if (self) {
-        NSString* applicationSupportPath = NSHomeDirectory();
-        NSArray* urls = [[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory
-                                                                inDomains:NSUserDomainMask];
-        if (urls.count) {
-            applicationSupportPath = [[urls objectAtIndex:0] path];
-        }
-
-#ifdef TARGET_APP_STORE
-        applicationSupportPath = [applicationSupportPath stringByAppendingPathComponent:[[NSBundle mainBundle] bundleIdentifier]];
-#else
-        applicationSupportPath = [applicationSupportPath stringByAppendingPathComponent:@"LimeChat"];
-#endif
-
         NSString* networkName = client.config.name.length ? client.config.name : client.config.host;
         networkName = networkName.length ? networkName : @"Network";
         NSString* networkDirectory = [NSString stringWithFormat:@"%d-%@",
                                       client.config.uid,
                                       [networkName safeFileName]];
 
-        NSString* historyDirectory = [[applicationSupportPath stringByAppendingPathComponent:@"History"]
-                                      stringByAppendingPathComponent:networkDirectory];
+        NSString* historyDirectory = [ChannelHistoryBasePath() stringByAppendingPathComponent:networkDirectory];
         NSString* channelFile = [NSString stringWithFormat:@"%@.json", [channel.name safeFileName]];
         _filePath = [historyDirectory stringByAppendingPathComponent:channelFile];
+        [ChannelHistoryInstances addObject:self];
     }
     return self;
 }
@@ -54,6 +80,7 @@ static const NSUInteger ChannelHistoryFormatVersion = 1;
 - (void)dealloc
 {
     [self flush];
+    [ChannelHistoryInstances removeObject:self];
 }
 
 - (void)loadEntries
@@ -171,6 +198,14 @@ static const NSUInteger ChannelHistoryFormatVersion = 1;
     if (!_writeScheduled) return;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(write) object:nil];
     [self write];
+}
+
+- (void)clear
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(write) object:nil];
+    _writeScheduled = NO;
+    _loaded = YES;
+    _entries = [NSMutableArray array];
 }
 
 - (void)write
