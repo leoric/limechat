@@ -3113,7 +3113,8 @@
         [result addObject:@"znc.in/server-time"];
     }
 
-    if (_config.useSASL &&
+    if (!_isLoggedIn &&
+        _config.useSASL &&
         _config.nick.length &&
         _config.nickPassword.length &&
         [self serverOffersSASLPlain]) {
@@ -3263,6 +3264,14 @@
 
     [self updateClientTitle];
     [self reloadTree];
+
+    // Optional capabilities do not need to hold up registration.  Discover
+    // server-time only after login unless SASL required pre-registration CAP.
+    if (![_enabledCapabilities containsObject:@"server-time"] &&
+        ![_enabledCapabilities containsObject:@"znc.in/server-time-iso"] &&
+        ![_enabledCapabilities containsObject:@"znc.in/server-time"]) {
+        [self send:CAP, @"LS", @"302", nil];
+    }
 
     if (!_registeringToNickServ) {
         [self performAutoJoin];
@@ -3886,12 +3895,20 @@
     if (!user.length) user = _config.nick;
     if (!realName.length) realName = _config.nick;
 
+    BOOL needsPreRegistrationCapabilities =
+        _config.useSASL &&
+        _config.nick.length &&
+        _config.nickPassword.length;
+
     if (_config.password.length) {
         [self send:PASS, _config.password, nil];
     }
 
-    [self send:CAP, @"LS", @"302", nil];
-    [_capTimer start:CAP_NEGOTIATION_TIMEOUT];
+    _capNegotiating = needsPreRegistrationCapabilities;
+    if (needsPreRegistrationCapabilities) {
+        [self send:CAP, @"LS", @"302", nil];
+        [_capTimer start:CAP_NEGOTIATION_TIMEOUT];
+    }
     [self send:NICK, _sentNick, nil];
     [self send:USER, user, [NSString stringWithFormat:@"%d", modeParam], @"*", realName, nil];
 
