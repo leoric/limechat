@@ -2642,6 +2642,10 @@
         }
         [c activate];
         [self reloadTree];
+        // AppKit does not expand an outline item while it has no children.
+        // The client is expanded during login before JOIN replies create the
+        // channel objects, so expand it again after reloading the new child.
+        [_world expandClient:self];
         [self printSystem:c text:@"You have joined the channel" timestamp:m.timestamp];
 
         if (!_joinMyAddress) {
