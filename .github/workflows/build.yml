@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  universal-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Universal Binary
+        run: |
+          xcodebuild \
+            -project LimeChat.xcodeproj \
+            -scheme LimeChat \
+            -configuration Release \
+            -sdk macosx \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build/Release" \
+            build
+      - name: Verify architectures
+        run: |
+          architectures="$(lipo -archs build/Release/LimeChat.app/Contents/MacOS/LimeChat)"
+          echo "$architectures"
+          grep -q "arm64" <<< "$architectures"
+          grep -q "x86_64" <<< "$architectures"

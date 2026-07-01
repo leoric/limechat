@@ -6,6 +6,24 @@ LimeChat is an IRC client for Mac OS X.
 * Rich keyboard shortcuts for your comfortable operations.
 * Fast and stable.
 
+## Building
+
+LimeChat requires Xcode 12.2 or newer and targets macOS 11 or newer.
+The release build is a Universal Binary for Apple silicon and Intel Macs.
+
+```sh
+rake verify
+```
+
+For local launch testing, `rake sign_ad_hoc` applies an ad-hoc signature with
+Hardened Runtime and the app's sandbox entitlements. Developer ID signing and
+notarization require credentials from an Apple Developer account and are not
+performed by this task.
+
+The phase-one direct-distribution build intentionally disables the legacy
+Sparkle 1.5 updater because the bundled framework is Intel-only. Updates must
+be installed manually until the project migrates to Sparkle 2.
+
 ## Author
 
 * Satoshi Nakagawa http://github.com/psychs

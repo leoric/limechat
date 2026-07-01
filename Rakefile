@@ -7,7 +7,9 @@ require 'pp'
 APP_SHORT_NAME = 'LimeChat'
 APP_NAME = APP_SHORT_NAME + '.app'
 ROOT_PATH = Pathname.new(__FILE__).dirname
-RELEASE_BUILD_PATH = ROOT_PATH + APP_NAME
+BUILD_PATH = ROOT_PATH + 'build/Release'
+BUILT_APP_PATH = BUILD_PATH + APP_NAME
+RELEASE_BUILD_PATH = BUILT_APP_PATH
 README_PATH = ROOT_PATH + 'README.md'
 GPL_PATH = ROOT_PATH + 'GPL.txt'
 PACKAGES_PATH = ROOT_PATH + 'Packages'
@@ -21,13 +23,38 @@ TMP_PATH = Pathname.new("/tmp/#{APP_SHORT_NAME}_build_image")
 task :default => :build
 
 task :clean do |t|
-  sh "rm -rf build"
-  sh "xcodebuild clean"
+  FileUtils.rm_rf(ROOT_PATH + 'build')
 end
 
+desc 'Build a Universal macOS release without code signing'
 task :build do |t|
-  sdk = "10.8"
-  sh "xcodebuild -project #{APP_SHORT_NAME}.xcodeproj -target #{APP_SHORT_NAME} -configuration Release -sdk macosx#{sdk} build"
+  sh [
+    'xcodebuild',
+    "-project #{APP_SHORT_NAME}.xcodeproj",
+    "-scheme #{APP_SHORT_NAME}",
+    '-configuration Release',
+    '-sdk macosx',
+    "-destination 'generic/platform=macOS'",
+    %(-derivedDataPath "#{ROOT_PATH + 'build/DerivedData'}"),
+    'ARCHS="arm64 x86_64"',
+    'ONLY_ACTIVE_ARCH=NO',
+    'CODE_SIGNING_ALLOWED=NO',
+    %(CONFIGURATION_BUILD_DIR="#{BUILD_PATH}"),
+    'build',
+  ].join(' ')
+end
+
+desc 'Build and verify the Apple silicon and Intel slices'
+task :verify => :build do |t|
+  executable_path = BUILT_APP_PATH + 'Contents/MacOS' + APP_SHORT_NAME
+  sh "lipo \"#{executable_path}\" -verify_arch arm64 x86_64"
+  sh "file \"#{executable_path}\""
+end
+
+desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
+task :sign_ad_hoc => :build do |t|
+  sh "codesign --force --deep --sign - --options runtime --entitlements Resources/LimeChat.entitlements \"#{BUILT_APP_PATH}\""
+  sh "codesign --verify --deep --strict --verbose=2 \"#{BUILT_APP_PATH}\""
 end
 
 task :install => [:clean, :build] do |t|

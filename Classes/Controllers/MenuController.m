@@ -17,7 +17,7 @@
 #import "NSStringHelper.h"
 #import "NSDictionaryHelper.h"
 
-#ifndef TARGET_APP_STORE
+#if !defined(TARGET_APP_STORE) && !defined(DISABLE_SPARKLE)
 #import "Sparkle/Sparkle.h"
 #endif
 
@@ -62,7 +62,7 @@
 
 - (void)setUp
 {
-#ifdef TARGET_APP_STORE
+#if defined(TARGET_APP_STORE) || defined(DISABLE_SPARKLE)
     [[_checkForUpdateItem menu] removeItem:_checkForUpdateItem];
 #else
     _sparkleUpdater = [SUUpdater new];

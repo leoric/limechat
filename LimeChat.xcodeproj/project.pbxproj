@@ -130,7 +130,6 @@
 		782DA8FA12DB5A3800C07861 /* Themes in CopyFiles */ = {isa = PBXBuildFile; fileRef = 78287EA90D742DAA008D5656 /* Themes */; };
 		786E46EC187F1D3A00CF139C /* Keychain.m in Sources */ = {isa = PBXBuildFile; fileRef = 786E46EA187F1D3A00CF139C /* Keychain.m */; };
 		786E46EF187F1DF000CF139C /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 786E46ED187F1DBB00CF139C /* Security.framework */; };
-		789A65952499628600D4C701 /* application.iconset in Resources */ = {isa = PBXBuildFile; fileRef = 789A65932499628600D4C701 /* application.iconset */; };
 		789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A4249962A400D4C701 /* bluebadge@2x.png */; };
 		789A65AB249962A400D4C701 /* bluebadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A5249962A400D4C701 /* bluebadge.png */; };
 		789A65AD249962A400D4C701 /* redbadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A6249962A400D4C701 /* redbadge.png */; };
@@ -946,9 +945,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		782DA85812DB5A3800C07861 /* LimeChat-AppStore */ = {
+		782DA85812DB5A3800C07861 /* LimeChat */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat-AppStore" */;
+			buildConfigurationList = 782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat" */;
 			buildPhases = (
 				782DA85912DB5A3800C07861 /* Resources */,
 				782DA87212DB5A3800C07861 /* Sources */,
@@ -960,7 +959,7 @@
 			);
 			dependencies = (
 			);
-			name = "LimeChat-AppStore";
+			name = LimeChat;
 			productName = LimeChat;
 			productReference = 782DA90012DB5A3800C07861 /* LimeChat.app */;
 			productType = "com.apple.product-type.application";
@@ -993,7 +992,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				782DA85812DB5A3800C07861 /* LimeChat-AppStore */,
+				782DA85812DB5A3800C07861 /* LimeChat */,
 			);
 		};
 /* End PBXProject section */
@@ -1013,7 +1012,6 @@
 				789A65E12499631700D4C701 /* ModeSheet.xib in Resources */,
 				789A65EB2499631700D4C701 /* ChannelDialog.xib in Resources */,
 				789A65D12499631700D4C701 /* IgnoreItemSheet.xib in Resources */,
-				789A65952499628600D4C701 /* application.iconset in Resources */,
 				789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */,
 				789A65D32499631700D4C701 /* Localizable.strings in Resources */,
 				789A65AB249962A400D4C701 /* bluebadge.png in Resources */,
@@ -1283,35 +1281,41 @@
 		782DA8FE12DB5A3800C07861 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/LimeChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
-				DEVELOPMENT_TEAM = 3723UA4YHT;
 				GCC_PREPROCESSOR_DEFINITIONS = (
-					TARGET_APP_STORE,
+					DISABLE_SPARKLE,
 					DEBUG_BUILD,
 				);
-				INFOPLIST_FILE = "Others/AppStore/Info-AppStore.plist";
+				INFOPLIST_FILE = Others/Normal/Info.plist;
 				MARKETING_VERSION = 2.47;
-				PRODUCT_BUNDLE_IDENTIFIER = "net.limechat.LimeChat-AppStore";
+				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = macosx;
 			};
 			name = Debug;
 		};
 		782DA8FF12DB5A3800C07861 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/LimeChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
-				DEVELOPMENT_TEAM = 3723UA4YHT;
-				GCC_PREPROCESSOR_DEFINITIONS = TARGET_APP_STORE;
-				INFOPLIST_FILE = "Others/AppStore/Info-AppStore.plist";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_PREPROCESSOR_DEFINITIONS = DISABLE_SPARKLE;
+				INFOPLIST_FILE = Others/Normal/Info.plist;
 				MARKETING_VERSION = 2.47;
-				PRODUCT_BUNDLE_IDENTIFIER = "net.limechat.LimeChat-AppStore";
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = macosx;
 			};
 			name = Release;
 		};
@@ -1362,7 +1366,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LIMECHAT_BUNDLE_IDENTIFIER = "LimeChat-debug";
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = LimeChat;
 				SDKROOT = macosx;
@@ -1414,7 +1418,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LIMECHAT_BUNDLE_IDENTIFIER = LimeChat;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				PRODUCT_NAME = LimeChat;
 				SDKROOT = macosx;
 			};
@@ -1423,7 +1427,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat-AppStore" */ = {
+		782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				782DA8FE12DB5A3800C07861 /* Debug */,
