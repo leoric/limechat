@@ -182,12 +182,12 @@
         [_world updateIcon];
     }
 
-    [_tree setNeedsDisplay];
+    _tree.needsDisplay = YES;
 }
 
 - (void)applicationDidResignActive:(NSNotification *)note
 {
-    [_tree setNeedsDisplay];
+    _tree.needsDisplay = YES;
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication*)sender hasVisibleWindows:(BOOL)flag
