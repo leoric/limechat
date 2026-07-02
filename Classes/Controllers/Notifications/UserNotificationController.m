@@ -6,6 +6,8 @@
 
 #define USER_NOTIFICATION_CONTEXT_KEY   @"context"
 #define USER_NOTIFICATION_CATEGORY      @"limechat.message"
+#define USER_NOTIFICATION_INVITE_CATEGORY @"limechat.invite"
+#define USER_NOTIFICATION_JOIN_ACTION   @"limechat.join"
 
 
 @implementation UserNotificationController
@@ -16,11 +18,31 @@
     if (self) {
         UNUserNotificationCenter* center = [UNUserNotificationCenter currentNotificationCenter];
         center.delegate = self;
-        [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
-                              completionHandler:^(BOOL granted, NSError* error) {
-            if (error) {
-                LOG(@"Notification authorization failed: %@", error);
-            }
+
+        UNNotificationAction* joinAction =
+            [UNNotificationAction actionWithIdentifier:USER_NOTIFICATION_JOIN_ACTION
+                                                 title:@"Join"
+                                               options:UNNotificationActionOptionForeground];
+        UNNotificationCategory* messageCategory =
+            [UNNotificationCategory categoryWithIdentifier:USER_NOTIFICATION_CATEGORY
+                                                   actions:@[]
+                                         intentIdentifiers:@[]
+                                                   options:UNNotificationCategoryOptionNone];
+        UNNotificationCategory* inviteCategory =
+            [UNNotificationCategory categoryWithIdentifier:USER_NOTIFICATION_INVITE_CATEGORY
+                                                   actions:@[joinAction]
+                                         intentIdentifiers:@[]
+                                                   options:UNNotificationCategoryOptionNone];
+        [center setNotificationCategories:[NSSet setWithObjects:messageCategory, inviteCategory, nil]];
+
+        [center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings* settings) {
+            if (settings.authorizationStatus != UNAuthorizationStatusNotDetermined) return;
+            [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert
+                                  completionHandler:^(BOOL granted, NSError* error) {
+                if (error) {
+                    LOG(@"Notification authorization failed: %@", error);
+                }
+            }];
         }];
     }
     return self;
@@ -28,6 +50,8 @@
 
 - (void)notify:(UserNotificationType)type title:(NSString*)title desc:(NSString*)desc context:(id)context
 {
+    BOOL isInvitation = type == USER_NOTIFICATION_INVITED;
+
     switch (type) {
         case USER_NOTIFICATION_HIGHLIGHT:
             title = [NSString stringWithFormat:@"Highlight: %@", title];
@@ -90,8 +114,9 @@
     UNMutableNotificationContent* content = [UNMutableNotificationContent new];
     content.title = title ?: @"";
     content.body = desc ?: @"";
-    content.categoryIdentifier = USER_NOTIFICATION_CATEGORY;
-    content.sound = [UNNotificationSound defaultSound];
+    content.categoryIdentifier =
+        isInvitation ? USER_NOTIFICATION_INVITE_CATEGORY : USER_NOTIFICATION_CATEGORY;
+    // IRC event sounds are configured and played separately by LimeChat.
     if (context) {
         content.userInfo = @{USER_NOTIFICATION_CONTEXT_KEY: context};
     }
@@ -113,9 +138,14 @@
        didReceiveNotificationResponse:(UNNotificationResponse*)response
                 withCompletionHandler:(void (^)(void))completionHandler
 {
+    if ([response.actionIdentifier isEqualToString:UNNotificationDismissActionIdentifier]) {
+        completionHandler();
+        return;
+    }
+
     id context = [response.notification.request.content.userInfo objectForKey:USER_NOTIFICATION_CONTEXT_KEY];
     BOOL actionButtonClicked =
-        ![response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier];
+        [response.actionIdentifier isEqualToString:USER_NOTIFICATION_JOIN_ACTION];
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.delegate notificationControllerDidActivateNotification:context
                                                  actionButtonClicked:actionButtonClicked];
@@ -127,7 +157,7 @@
        willPresentNotification:(UNNotification*)notification
          withCompletionHandler:(void (^)(UNNotificationPresentationOptions options))completionHandler
 {
-    completionHandler(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionSound);
+    completionHandler(UNNotificationPresentationOptionBanner);
 }
 
 @end

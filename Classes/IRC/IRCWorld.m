@@ -336,8 +336,11 @@
 
             if (invitedChannelName && clientId) {
                 IRCClient* u = [self findClientById:clientId.intValue];
-                if (u) {
+                if (u && actionButtonClicked) {
                     [u sendJoinAndSelect:invitedChannelName];
+                }
+                else if (u) {
+                    [self select:u];
                 }
             }
             else if (clientId && channelId) {
