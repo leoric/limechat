@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		78000B561817D79D001935E2 /* LCFSystemInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = 781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */; };
 		780844D3134CD34B003BB84C /* ImageDownloadManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 780844D1134CD34B003BB84C /* ImageDownloadManager.m */; };
 		780844F7134CD45E003BB84C /* ImageSizeCheckClient.m in Sources */ = {isa = PBXBuildFile; fileRef = 780844F5134CD45E003BB84C /* ImageSizeCheckClient.m */; };
 		780B7F222499CFB90035674F /* App.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 780B7F202499CF800035674F /* App.xcassets */; };
@@ -126,7 +125,6 @@
 		782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 788D56F00BB6872B00DDBF69 /* WebKit.framework */; };
 		782DA8F512DB5A3800C07861 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 787FD46C0BFE960100F2F22D /* Carbon.framework */; };
-		782DA8F612DB5A3800C07861 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 780253C20C09525900C170D4 /* CoreServices.framework */; };
 		782DA8F812DB5A3800C07861 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */; };
 		782DA8FA12DB5A3800C07861 /* Themes in CopyFiles */ = {isa = PBXBuildFile; fileRef = 78287EA90D742DAA008D5656 /* Themes */; };
 		786E46EC187F1D3A00CF139C /* Keychain.m in Sources */ = {isa = PBXBuildFile; fileRef = 786E46EA187F1D3A00CF139C /* Keychain.m */; };
@@ -188,7 +186,6 @@
 		2735CC1C17C1B6EC00E0AC11 /* NSDateHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSDateHelper.m; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
-		780253C20C09525900C170D4 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreServices.framework; path = /System/Library/Frameworks/CoreServices.framework; sourceTree = "<absolute>"; };
 		780844D0134CD34B003BB84C /* ImageDownloadManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageDownloadManager.h; sourceTree = "<group>"; };
 		780844D1134CD34B003BB84C /* ImageDownloadManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageDownloadManager.m; sourceTree = "<group>"; };
 		780844F4134CD45E003BB84C /* ImageSizeCheckClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageSizeCheckClient.h; sourceTree = "<group>"; };
@@ -198,8 +195,6 @@
 		780C67C711822AFF00CB739F /* ImageURLParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageURLParser.m; sourceTree = "<group>"; };
 		780FF69D11813BC3003C7648 /* CustomJSFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CustomJSFile.h; sourceTree = "<group>"; };
 		780FF69E11813BC3003C7648 /* CustomJSFile.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CustomJSFile.m; sourceTree = "<group>"; };
-		781A35CE180B8A8D009E88FC /* LCFSystemInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LCFSystemInfo.h; sourceTree = "<group>"; };
-		781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = LCFSystemInfo.m; sourceTree = "<group>"; };
 		78287EA90D742DAA008D5656 /* Themes */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Themes; sourceTree = "<group>"; };
 		782DA90012DB5A3800C07861 /* LimeChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LimeChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		782DA90212DB5A3800C07861 /* Info-AppStore.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-AppStore.plist"; sourceTree = "<group>"; };
@@ -469,7 +464,6 @@
 				782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */,
 				782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */,
 				782DA8F512DB5A3800C07861 /* Carbon.framework in Frameworks */,
-				782DA8F612DB5A3800C07861 /* CoreServices.framework in Frameworks */,
 				782DA8F812DB5A3800C07861 /* SystemConfiguration.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -545,7 +539,6 @@
 				29B97324FDCFA39411CA2CEA /* AppKit.framework */,
 				1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */,
 				787FD46C0BFE960100F2F22D /* Carbon.framework */,
-				780253C20C09525900C170D4 /* CoreServices.framework */,
 				788D56F00BB6872B00DDBF69 /* WebKit.framework */,
 				78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */,
 				786E46ED187F1DBB00CF139C /* Security.framework */,
@@ -692,8 +685,6 @@
 				78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */,
 				78A8C0F211737F660044E7A1 /* GTMNSString+URLArguments.h */,
 				78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */,
-				781A35CE180B8A8D009E88FC /* LCFSystemInfo.h */,
-				781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */,
 				78A8C0F611737F660044E7A1 /* NSColorHelper.h */,
 				78A8C0F711737F660044E7A1 /* NSColorHelper.m */,
 				78A8C0F811737F660044E7A1 /* NSDataHelper.h */,
@@ -1061,7 +1052,6 @@
 				782DA87C12DB5A3800C07861 /* ModeSheet.m in Sources */,
 				782DA87D12DB5A3800C07861 /* NickSheet.m in Sources */,
 				782DA87E12DB5A3800C07861 /* PasteSheet.m in Sources */,
-				78000B561817D79D001935E2 /* LCFSystemInfo.m in Sources */,
 				782DA87F12DB5A3800C07861 /* PreferencesController.m in Sources */,
 				782DA88012DB5A3800C07861 /* SoundWrapper.m in Sources */,
 				782DA88112DB5A3800C07861 /* ServerDialog.m in Sources */,

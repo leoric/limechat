@@ -8,10 +8,6 @@
 //  E-Mail: d-j-v@earthlink.net
 //
 
-/*
- * Make sure to include /System/Library/Frameworks/CoreServices.framework in the project.
- */
-
 #import <Foundation/Foundation.h>
 
 @class AsyncSocket;

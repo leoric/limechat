@@ -736,14 +736,14 @@
     NSString* pre = [s substringToIndex:selectedRange.location];
     NSString* sel = [s substringWithRange:selectedRange];
 
-    for (int i=pre.length-1; i>=0; --i) {
+    for (NSInteger i=(NSInteger)pre.length-1; i>=0; --i) {
         UniChar c = [pre characterAtIndex:i];
         if (c != ' ') {
             ;
         }
         else {
             ++i;
-            if (i == pre.length) return;
+            if ((NSUInteger)i == pre.length) return;
             head = NO;
             pre = [pre substringFromIndex:i];
             break;
@@ -773,8 +773,8 @@
 
     NSString* current = [pre stringByAppendingString:sel];
 
-    int len = current.length;
-    for (int i=0; i<len; ++i) {
+    NSUInteger len = current.length;
+    for (NSUInteger i=0; i<len; ++i) {
         UniChar c = [current characterAtIndex:i];
         if (c != ' ' && c != ':') {
             ;
@@ -987,10 +987,10 @@ typedef enum {
     if (dir == MOVE_UP || dir == MOVE_DOWN) {
         id sel = _world.selected;
         if (!sel) return;
-        int n = [_tree rowForItem:sel];
+        NSInteger n = [_tree rowForItem:sel];
         if (n < 0) return;
-        int start = n;
-        int count = [_tree numberOfRows];
+        NSInteger start = n;
+        NSInteger count = [_tree numberOfRows];
         if (count <= 1) return;
         while (1) {
             if (dir == MOVE_UP) {
@@ -1030,9 +1030,9 @@ typedef enum {
         if (!client) return;
         NSUInteger pos = [_world.clients indexOfObjectIdenticalTo:client];
         if (pos == NSNotFound) return;
-        int n = pos;
-        int start = n;
-        int count = _world.clients.count;
+        NSInteger n = (NSInteger)pos;
+        NSInteger start = n;
+        NSInteger count = (NSInteger)_world.clients.count;
         if (count <= 1) return;
         while (1) {
             if (dir == MOVE_LEFT) {

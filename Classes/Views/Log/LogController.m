@@ -11,7 +11,6 @@
 #import "NSLocaleHelper.h"
 #import "ImageURLParser.h"
 #import "ImageDownloadManager.h"
-#import "LCFSystemInfo.h"
 #import "URLOpener.h"
 
 
@@ -348,10 +347,6 @@
 {
     BOOL key = NO;
     NSArray* urlRanges = nil;
-
-    if (![LCFSystemInfo isMarvericksOrLater]) {
-        line.body = [line.body lcf_stringByRemovingCrashingSequences];
-    }
 
     NSString* body = [LogRenderer renderBody:line.body
                                     keywords:line.keywords
