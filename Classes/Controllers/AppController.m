@@ -75,6 +75,7 @@
     _fieldEditor = [[FieldEditorTextView alloc] initWithFrame:NSZeroRect];
     [_fieldEditor setFieldEditor:YES];
     _fieldEditor.pasteDelegate = self;
+    _text.dropDelegate = self;
 
     [_fieldEditor setContinuousSpellCheckingEnabled:[Preferences spellCheckEnabled]];
     [_fieldEditor setGrammarCheckingEnabled:[Preferences grammarCheckEnabled]];
@@ -348,8 +349,64 @@
 
 #pragma mark - FieldEditorTextView Delegate
 
-- (NSData*)imageDataFromPasteboard:(NSPasteboard*)pasteboard fileName:(NSString**)fileName
+- (NSString*)mimeTypeForImageFileExtension:(NSString*)extension
 {
+    NSDictionary* types = @{
+        @"png": @"image/png",
+        @"jpg": @"image/jpeg",
+        @"jpeg": @"image/jpeg",
+        @"gif": @"image/gif",
+        @"webp": @"image/webp",
+        @"bmp": @"image/bmp",
+        @"tif": @"image/tiff",
+        @"tiff": @"image/tiff",
+        @"heic": @"image/heic",
+        @"heif": @"image/heif"
+    };
+    return [types objectForKey:extension.lowercaseString];
+}
+
+- (NSURL*)imageFileURLFromPasteboard:(NSPasteboard*)pasteboard
+{
+    NSDictionary* options = @{NSPasteboardURLReadingFileURLsOnlyKey: @YES};
+    NSArray* urls = [pasteboard readObjectsForClasses:@[[NSURL class]] options:options];
+    for (NSURL* url in urls) {
+        if ([self mimeTypeForImageFileExtension:url.pathExtension].length) {
+            return url;
+        }
+    }
+    return nil;
+}
+
+- (BOOL)pasteboardContainsUploadableImage:(NSPasteboard*)pasteboard
+{
+    if ([pasteboard availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]]) {
+        return YES;
+    }
+    return [self imageFileURLFromPasteboard:pasteboard] != nil;
+}
+
+- (NSData*)imageDataFromPasteboard:(NSPasteboard*)pasteboard
+                          fileName:(NSString**)fileName
+                          mimeType:(NSString**)mimeType
+{
+    NSURL* imageURL = [self imageFileURLFromPasteboard:pasteboard];
+    if (imageURL) {
+        NSNumber* fileSize = nil;
+        [imageURL getResourceValue:&fileSize forKey:NSURLFileSizeKey error:NULL];
+        if (fileSize.unsignedLongLongValue > 32 * 1024 * 1024) return nil;
+
+        NSData* fileData = [NSData dataWithContentsOfURL:imageURL
+                                                options:NSDataReadingMappedIfSafe
+                                                  error:NULL];
+        if (fileData.length && [[NSImage alloc] initWithData:fileData]) {
+            if (fileName) *fileName = imageURL.lastPathComponent;
+            if (mimeType) *mimeType = [self mimeTypeForImageFileExtension:imageURL.pathExtension];
+            return fileData;
+        }
+        return nil;
+    }
+
     NSData* pngData = [pasteboard dataForType:NSPasteboardTypePNG];
     if (pngData.length) {
         if (fileName) {
@@ -358,6 +415,7 @@
             *fileName = [NSString stringWithFormat:@"limechat-%@.png",
                 [formatter stringFromDate:[NSDate date]]];
         }
+        if (mimeType) *mimeType = @"image/png";
         return pngData;
     }
 
@@ -373,6 +431,7 @@
         *fileName = [NSString stringWithFormat:@"limechat-%@.png",
             [formatter stringFromDate:[NSDate date]]];
     }
+    if (convertedData.length && mimeType) *mimeType = @"image/png";
     return convertedData;
 }
 
@@ -385,7 +444,7 @@
     [alert beginSheetModalForWindow:_window completionHandler:nil];
 }
 
-- (void)uploadClipboardImageData:(NSData*)data fileName:(NSString*)fileName
+- (void)uploadImageData:(NSData*)data fileName:(NSString*)fileName mimeType:(NSString*)mimeType
 {
     NSString* apiKey = [Preferences imageUploadAPIKey];
     if ([Preferences imageUploadProvider] != IMAGE_UPLOAD_IMGBB || !apiKey.length) {
@@ -403,7 +462,7 @@
     }
 
     NSAlert* confirmation = [NSAlert new];
-    confirmation.messageText = @"Upload clipboard image to ImgBB?";
+    confirmation.messageText = @"Upload image to ImgBB?";
     confirmation.informativeText = [NSString stringWithFormat:
         @"The image (%@) will be uploaded to a third-party service. LimeChat will insert the resulting URL but will not send it.",
         [NSByteCountFormatter stringFromByteCount:data.length countStyle:NSByteCountFormatterCountStyleFile]];
@@ -436,7 +495,7 @@
 
         self->_imageUploadTask = [ImageUploadClient uploadImgBBImageData:data
                                                                fileName:fileName
-                                                               mimeType:@"image/png"
+                                                               mimeType:mimeType
                                                                  apiKey:apiKey
                                                              completion:^(NSURL* url, NSError* error) {
             NSAlert* activeProgress = self->_imageUploadProgressAlert;
@@ -460,13 +519,40 @@
     }];
 }
 
+- (BOOL)inputTextField:(InputTextField*)sender canUploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    return [self pasteboardContainsUploadableImage:pasteboard];
+}
+
+- (BOOL)inputTextField:(InputTextField*)sender uploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    NSString* fileName = nil;
+    NSString* mimeType = nil;
+    NSData* imageData = [self imageDataFromPasteboard:pasteboard
+                                            fileName:&fileName
+                                            mimeType:&mimeType];
+    if (!imageData.length) {
+        [self showImageUploadError:@"The dropped image could not be read or exceeds 32 MB."];
+        return NO;
+    }
+    [self uploadImageData:imageData fileName:fileName mimeType:mimeType];
+    return YES;
+}
+
 - (BOOL)fieldEditorTextViewPaste:(id)sender;
 {
     NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
     NSString* fileName = nil;
-    NSData* imageData = [self imageDataFromPasteboard:pasteboard fileName:&fileName];
+    NSString* mimeType = nil;
+    NSData* imageData = [self imageDataFromPasteboard:pasteboard
+                                            fileName:&fileName
+                                            mimeType:&mimeType];
     if (imageData.length) {
-        [self uploadClipboardImageData:imageData fileName:fileName];
+        [self uploadImageData:imageData fileName:fileName mimeType:mimeType];
+        return YES;
+    }
+    if ([self pasteboardContainsUploadableImage:pasteboard]) {
+        [self showImageUploadError:@"The pasted image could not be read or exceeds 32 MB."];
         return YES;
     }
 
