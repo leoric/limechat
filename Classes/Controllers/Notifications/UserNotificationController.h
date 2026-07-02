@@ -2,9 +2,10 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "NotificationController.h"
+#import <UserNotifications/UserNotifications.h>
 
 
-@interface UserNotificationController : NSObject <NotificationController, NSUserNotificationCenterDelegate>
+@interface UserNotificationController : NSObject <NotificationController, UNUserNotificationCenterDelegate>
 
 @property (nonatomic, weak) id<NotificationControllerDelegate> delegate;
 

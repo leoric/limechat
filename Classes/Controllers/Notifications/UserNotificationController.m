@@ -5,6 +5,7 @@
 
 
 #define USER_NOTIFICATION_CONTEXT_KEY   @"context"
+#define USER_NOTIFICATION_CATEGORY      @"limechat.message"
 
 
 @implementation UserNotificationController
@@ -13,7 +14,14 @@
 {
     self = [super init];
     if (self) {
-        [NSUserNotificationCenter defaultUserNotificationCenter].delegate = self;
+        UNUserNotificationCenter* center = [UNUserNotificationCenter currentNotificationCenter];
+        center.delegate = self;
+        [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound)
+                              completionHandler:^(BOOL granted, NSError* error) {
+            if (error) {
+                LOG(@"Notification authorization failed: %@", error);
+            }
+        }];
     }
     return self;
 }
@@ -79,28 +87,47 @@
             break;
     }
 
-    NSUserNotification* note = [NSUserNotification new];
-    note.title = title;
-    note.subtitle = desc;
+    UNMutableNotificationContent* content = [UNMutableNotificationContent new];
+    content.title = title ?: @"";
+    content.body = desc ?: @"";
+    content.categoryIdentifier = USER_NOTIFICATION_CATEGORY;
+    content.sound = [UNNotificationSound defaultSound];
     if (context) {
-        note.userInfo = @{USER_NOTIFICATION_CONTEXT_KEY: context};
+        content.userInfo = @{USER_NOTIFICATION_CONTEXT_KEY: context};
     }
 
-    /*
-     if (type == USER_NOTIFICATION_INVITED) {
-     note.hasActionButton = YES;
-     note.actionButtonTitle = @"Join";
-     }
-     */
-
-    NSUserNotificationCenter* center = [NSUserNotificationCenter defaultUserNotificationCenter];
-    [center deliverNotification:note];
+    UNNotificationRequest* request =
+        [UNNotificationRequest requestWithIdentifier:[NSUUID UUID].UUIDString
+                                             content:content
+                                             trigger:nil];
+    [[UNUserNotificationCenter currentNotificationCenter]
+        addNotificationRequest:request
+         withCompletionHandler:^(NSError* error) {
+        if (error) {
+            LOG(@"Could not deliver notification: %@", error);
+        }
+    }];
 }
 
-- (void)userNotificationCenter:(NSUserNotificationCenter*)sender didActivateNotification:(NSUserNotification*)note
+- (void)userNotificationCenter:(UNUserNotificationCenter*)center
+       didReceiveNotificationResponse:(UNNotificationResponse*)response
+                withCompletionHandler:(void (^)(void))completionHandler
 {
-    BOOL actionButtonClicked = note.activationType == NSUserNotificationActivationTypeActionButtonClicked;
-    [_delegate notificationControllerDidActivateNotification:[note.userInfo objectForKey:USER_NOTIFICATION_CONTEXT_KEY] actionButtonClicked:actionButtonClicked];
+    id context = [response.notification.request.content.userInfo objectForKey:USER_NOTIFICATION_CONTEXT_KEY];
+    BOOL actionButtonClicked =
+        ![response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self.delegate notificationControllerDidActivateNotification:context
+                                                 actionButtonClicked:actionButtonClicked];
+        completionHandler();
+    });
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter*)center
+       willPresentNotification:(UNNotification*)notification
+         withCompletionHandler:(void (^)(UNNotificationPresentationOptions options))completionHandler
+{
+    completionHandler(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionSound);
 }
 
 @end

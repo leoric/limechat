@@ -131,6 +131,7 @@
 		782DA8FA12DB5A3800C07861 /* Themes in CopyFiles */ = {isa = PBXBuildFile; fileRef = 78287EA90D742DAA008D5656 /* Themes */; };
 		786E46EC187F1D3A00CF139C /* Keychain.m in Sources */ = {isa = PBXBuildFile; fileRef = 786E46EA187F1D3A00CF139C /* Keychain.m */; };
 		786E46EF187F1DF000CF139C /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 786E46ED187F1DBB00CF139C /* Security.framework */; };
+		C0DE00022607070200000001 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE00022607070200000002 /* UserNotifications.framework */; };
 		789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A4249962A400D4C701 /* bluebadge@2x.png */; };
 		789A65AB249962A400D4C701 /* bluebadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A5249962A400D4C701 /* bluebadge.png */; };
 		789A65AD249962A400D4C701 /* redbadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A6249962A400D4C701 /* redbadge.png */; };
@@ -212,6 +213,7 @@
 		C0DE00010000000000000004 /* ImageUploadClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageUploadClient.h; sourceTree = "<group>"; };
 		C0DE00010000000000000005 /* ImageUploadClient.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageUploadClient.m; sourceTree = "<group>"; };
 		786E46ED187F1DBB00CF139C /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		C0DE00022607070200000002 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		787FD46C0BFE960100F2F22D /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
 		78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = /System/Library/Frameworks/SystemConfiguration.framework; sourceTree = "<absolute>"; };
 		788D56F00BB6872B00DDBF69 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = /System/Library/Frameworks/WebKit.framework; sourceTree = "<absolute>"; };
@@ -459,6 +461,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				786E46EF187F1DF000CF139C /* Security.framework in Frameworks */,
+				C0DE00022607070200000001 /* UserNotifications.framework in Frameworks */,
 				A10000012607010100000001 /* Sparkle.framework in Frameworks */,
 				782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */,
 				782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */,
@@ -543,6 +546,7 @@
 				788D56F00BB6872B00DDBF69 /* WebKit.framework */,
 				78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */,
 				786E46ED187F1DBB00CF139C /* Security.framework */,
+				C0DE00022607070200000002 /* UserNotifications.framework */,
 				78FA9F641085AA1400001F13 /* Sparkle.framework */,
 			);
 			name = Frameworks;
