@@ -53,6 +53,7 @@ task :verify => :build do |t|
   sh "file \"#{executable_path}\""
   sh "lipo \"#{sparkle_executable_path}\" -verify_arch arm64 x86_64"
   sh "otool -L \"#{executable_path}\" | grep '@rpath/Sparkle.framework'"
+  sh "strings \"#{executable_path}\" | grep -q 'timeIntervalFromISO8601String'"
 end
 
 desc 'Run isolated IRC message parser tests'

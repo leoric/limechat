@@ -131,6 +131,7 @@
 		786E46EF187F1DF000CF139C /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 786E46ED187F1DBB00CF139C /* Security.framework */; };
 		C0DE00022607070200000001 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE00022607070200000002 /* UserNotifications.framework */; };
 		C0DE00022607070200000003 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE00022607070200000004 /* Network.framework */; };
+		C0DE00022607070200000005 /* NSDateHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 2735CC1C17C1B6EC00E0AC11 /* NSDateHelper.m */; };
 		789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A4249962A400D4C701 /* bluebadge@2x.png */; };
 		789A65AB249962A400D4C701 /* bluebadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A5249962A400D4C701 /* bluebadge.png */; };
 		789A65AD249962A400D4C701 /* redbadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A6249962A400D4C701 /* redbadge.png */; };
@@ -1041,6 +1042,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE00022607070200000005 /* NSDateHelper.m in Sources */,
 				782DA87312DB5A3800C07861 /* AppController.m in Sources */,
 				782DA87512DB5A3800C07861 /* MenuController.m in Sources */,
 				782DA87612DB5A3800C07861 /* NickCompletinStatus.m in Sources */,
