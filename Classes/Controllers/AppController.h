@@ -46,4 +46,7 @@
 @property (nonatomic) IBOutlet NSMenu* addrMenu;
 @property (nonatomic) IBOutlet NSMenu* chanMenu;
 
+- (BOOL)canUploadImageFromPasteboard:(NSPasteboard*)pasteboard;
+- (BOOL)pasteImageFromPasteboard:(NSPasteboard*)pasteboard;
+
 @end

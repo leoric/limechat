@@ -386,6 +386,11 @@
     return [self imageFileURLFromPasteboard:pasteboard] != nil;
 }
 
+- (BOOL)canUploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    return [self pasteboardContainsUploadableImage:pasteboard];
+}
+
 - (NSData*)imageDataFromPasteboard:(NSPasteboard*)pasteboard
                           fileName:(NSString**)fileName
                           mimeType:(NSString**)mimeType
@@ -526,14 +531,21 @@
 
 - (BOOL)inputTextField:(InputTextField*)sender uploadImageFromPasteboard:(NSPasteboard*)pasteboard
 {
+    return [self pasteImageFromPasteboard:pasteboard];
+}
+
+- (BOOL)pasteImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    if (![self pasteboardContainsUploadableImage:pasteboard]) return NO;
+
     NSString* fileName = nil;
     NSString* mimeType = nil;
     NSData* imageData = [self imageDataFromPasteboard:pasteboard
                                             fileName:&fileName
                                             mimeType:&mimeType];
     if (!imageData.length) {
-        [self showImageUploadError:@"The dropped image could not be read or exceeds 32 MB."];
-        return NO;
+        [self showImageUploadError:@"The image could not be read or exceeds 32 MB."];
+        return YES;
     }
     [self uploadImageData:imageData fileName:fileName mimeType:mimeType];
     return YES;
@@ -542,19 +554,7 @@
 - (BOOL)fieldEditorTextViewPaste:(id)sender;
 {
     NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
-    NSString* fileName = nil;
-    NSString* mimeType = nil;
-    NSData* imageData = [self imageDataFromPasteboard:pasteboard
-                                            fileName:&fileName
-                                            mimeType:&mimeType];
-    if (imageData.length) {
-        [self uploadImageData:imageData fileName:fileName mimeType:mimeType];
-        return YES;
-    }
-    if ([self pasteboardContainsUploadableImage:pasteboard]) {
-        [self showImageUploadError:@"The pasted image could not be read or exceeds 32 MB."];
-        return YES;
-    }
+    if ([self pasteImageFromPasteboard:pasteboard]) return YES;
 
     NSString* s = [pasteboard stringContent];
     if (!s.length) return NO;

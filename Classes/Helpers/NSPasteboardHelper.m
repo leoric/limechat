@@ -8,18 +8,18 @@
 
 - (BOOL)hasStringContent
 {
-    return [self availableTypeFromArray:[NSArray arrayWithObject:NSStringPboardType]] != nil;
+    return [self availableTypeFromArray:@[NSPasteboardTypeString]] != nil;
 }
 
 - (NSString*)stringContent
 {
-    return [self stringForType:NSStringPboardType];
+    return [self stringForType:NSPasteboardTypeString];
 }
 
 - (void)setStringContent:(NSString*)s
 {
-    [self declareTypes:[NSArray arrayWithObject:NSStringPboardType] owner:nil];
-    [self setString:s forType:NSStringPboardType];
+    [self declareTypes:@[NSPasteboardTypeString] owner:nil];
+    [self setString:s forType:NSPasteboardTypeString];
 }
 
 @end

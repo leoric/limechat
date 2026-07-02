@@ -2,6 +2,7 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "MenuController.h"
+#import "AppController.h"
 #import <WebKit/WebKit.h>
 #import "Preferences.h"
 #import "IRC.h"
@@ -128,17 +129,17 @@
             }
         case 313:	// paste
         {
-            if (![[NSPasteboard generalPasteboard] hasStringContent]) {
-                return NO;
-            }
+            NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
             NSWindow* win = [NSApp keyWindow];
             if (!win) return NO;
             id t = [win firstResponder];
             if (!t) return NO;
             if (win == _window) {
-                return YES;
+                return [pasteboard hasStringContent] ||
+                       [_app canUploadImageFromPasteboard:pasteboard];
             }
-            else if ([t respondsToSelector:@selector(paste:)]) {
+            else if ([pasteboard hasStringContent] &&
+                     [t respondsToSelector:@selector(paste:)]) {
                 if ([t respondsToSelector:@selector(validateMenuItem:)]) {
                     return [t validateMenuItem:item];
                 }
@@ -476,7 +477,6 @@
 - (void)onPaste:(id)sender
 {
     NSPasteboard* pb = [NSPasteboard generalPasteboard];
-    if (![pb hasStringContent]) return;
 
     NSWindow* win = [NSApp keyWindow];
     if (!win) return;
@@ -484,6 +484,9 @@
     if (!t) return;
 
     if (win == _window) {
+        if ([_app pasteImageFromPasteboard:pb]) return;
+        if (![pb hasStringContent]) return;
+
         NSString* s = [pb stringContent];
         if (!s.length) return;
 
@@ -513,6 +516,7 @@
         }
     }
     else {
+        if (![pb hasStringContent]) return;
         if ([t respondsToSelector:@selector(paste:)]) {
             BOOL validated = YES;
             if ([t respondsToSelector:@selector(validateMenuItem:)]) {
