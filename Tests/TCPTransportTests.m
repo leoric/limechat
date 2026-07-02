@@ -22,8 +22,11 @@ static void Assert(BOOL condition, NSString* message)
 @property (nonatomic) BOOL outgoingConnected;
 @property (nonatomic) BOOL acceptedConnected;
 @property (nonatomic) BOOL received;
+@property (nonatomic) BOOL allowError;
+@property (nonatomic) BOOL disconnected;
 @property (nonatomic) TCPClient* acceptedClient;
 @property (nonatomic) NSData* receivedData;
+@property (nonatomic) NSString* error;
 @end
 
 
@@ -36,8 +39,17 @@ static void Assert(BOOL condition, NSString* message)
 
 - (void)tcpClient:(TCPClient*)sender error:(NSString*)error
 {
+    if (self.allowError) {
+        self.error = error;
+        return;
+    }
     NSLog(@"FAIL: outgoing connection error: %@", error);
     exit(1);
+}
+
+- (void)tcpClientDidDisconnect:(TCPClient*)sender
+{
+    self.disconnected = YES;
 }
 
 - (void)tcpServer:(TCPServer*)sender didAccept:(TCPClient*)client
@@ -120,6 +132,21 @@ int main(void)
         [client close];
         [server closeAllClients];
         [server close];
+
+        delegate.allowError = YES;
+        delegate.disconnected = NO;
+        TCPClient* socks4Client = [TCPClient new];
+        socks4Client.delegate = delegate;
+        socks4Client.host = @"irc.example.test";
+        socks4Client.port = 6667;
+        socks4Client.useSocks = YES;
+        socks4Client.socksVersion = 4;
+        [socks4Client open];
+        Assert([delegate.error containsString:@"SOCKS4"], @"SOCKS4 reports a clear error");
+        Assert(delegate.disconnected, @"unsupported proxy reports disconnection");
+        Assert(!socks4Client.active, @"unsupported proxy leaves client inactive");
+        delegate.allowError = NO;
+        delegate.error = nil;
 
         if (@available(macOS 14.0, *)) {
             int proxySocket = socket(AF_INET, SOCK_STREAM, 0);

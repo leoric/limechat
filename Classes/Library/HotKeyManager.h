@@ -2,14 +2,14 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import <Foundation/Foundation.h>
-#import <Carbon/Carbon.h>
+
+@class NSEvent;
 
 
 @interface HotKeyManager : NSObject
 
-@property (nonatomic, readonly) EventHotKeyRef handle;
-
 - (BOOL)enabled;
+- (BOOL)matchesSystemEvent:(NSEvent*)event;
 - (BOOL)registerHotKeyCode:(int)keyCode withModifier:(NSUInteger)modifier;
 - (void)unregisterHotKey;
 

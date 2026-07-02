@@ -2,7 +2,6 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "TCPClient.h"
-#import "AsyncSocket.h"
 #import <Network/Network.h>
 #import <Security/SecProtocolOptions.h>
 #import <SystemConfiguration/SystemConfiguration.h>
@@ -14,7 +13,6 @@
 
 @implementation TCPClient
 {
-    AsyncSocket* _conn;
     nw_connection_t _modernConnection;
     NSMutableData* _buffer;
     int _tag;
@@ -42,8 +40,6 @@
 
 - (void)dealloc
 {
-    _conn.delegate = nil;
-    [_conn disconnect];
     if (_modernConnection) {
         nw_connection_cancel(_modernConnection);
     }
@@ -60,30 +56,31 @@
     _sendQueueSize = 0;
 
     BOOL usesProxy = _useSystemSocks || _useSocks;
-    BOOL supportsModernSocks = NO;
-    if (@available(macOS 14.0, *)) {
-        supportsModernSocks = YES;
+    if (usesProxy && (!_useSystemSocks && _socksVersion == 4)) {
+        [self failToOpenWithMessage:
+            @"SOCKS4 is no longer supported. Please configure a SOCKS5 proxy."];
+        return;
+    }
+    if (usesProxy) {
+        if (@available(macOS 14.0, *)) {
+            // Network.framework provides native SOCKS5 proxy support.
+        }
+        else {
+            [self failToOpenWithMessage:
+                @"SOCKS5 proxies require macOS 14 or later in this version of LimeChat."];
+            return;
+        }
     }
 
-    // Network.framework supports SOCKS5 starting with macOS 14. Keep the
-    // legacy stream transport only for SOCKS4 and older supported systems.
-    if (usesProxy && (!supportsModernSocks || (!_useSystemSocks && _socksVersion == 4))) {
-        _conn = [[AsyncSocket alloc] initWithDelegate:self userData:_tag];
-        [_conn connectToHost:_host onPort:_port error:NULL];
-    }
-    else {
-        [self openModernConnection];
-    }
+    [self openModernConnection];
 }
 
 - (void)close
 {
-    if (!_conn && !_modernConnection) return;
+    if (!_modernConnection) return;
 
     ++_tag;
 
-    [_conn disconnect];
-    _conn = nil;
     if (_modernConnection) {
         nw_connection_cancel(_modernConnection);
         _modernConnection = nil;
@@ -159,8 +156,6 @@
         return;
     }
 
-    [_conn writeData:data withTimeout:-1 tag:0];
-    [self waitRead];
 }
 
 - (BOOL)connected
@@ -168,9 +163,7 @@
     if (_modernConnection) {
         return _active && !_connecting;
     }
-    if (!_conn) return NO;
-    if (![self checkTag:_conn]) return NO;
-    return [_conn isConnected];
+    return NO;
 }
 
 - (void)openModernConnection
@@ -330,102 +323,16 @@
     }
 }
 
-- (BOOL)onSocketWillConnect:(AsyncSocket*)sender
+- (void)failToOpenWithMessage:(NSString*)message
 {
-    if (_useSystemSocks) {
-        [_conn useSystemSocksProxy];
-    } else if (_useSocks) {
-        [_conn useSocksProxyVersion:_socksVersion host:_proxyHost port:_proxyPort user:_proxyUser password:_proxyPassword];
-    }
-
-    if (_useSSL) {
-        [_conn useSSLWithHost:_host validatesCertificateChain:_useSSLCertificateVerification];
-    }
-    
-    return YES;
-}
-
-- (void)onSocket:(AsyncSocket *)sender didConnectToHost:(NSString *)aHost port:(UInt16)aPort
-{
-    if (![self checkTag:sender]) return;
-    [self waitRead];
-    _connecting = NO;
-
-    if ([_delegate respondsToSelector:@selector(tcpClientDidConnect:)]) {
-        [_delegate tcpClientDidConnect:self];
-    }
-}
-
-- (void)onSocket:(AsyncSocket*)sender willDisconnectWithError:(NSError*)error
-{
-    if (![self checkTag:sender]) return;
-    if (!error) return;
-
-    NSString* msg = nil;
-    NSString* domain = error.domain;
-    NSInteger code = error.code;
-
-    if ([domain isEqualToString:NSPOSIXErrorDomain]) {
-        msg = [AsyncSocket posixErrorStringFromErrno:(int)code];
-    }
-    else if ([domain isEqualToString:@"kCFStreamErrorDomainSSL"]) {
-        if (-9818 <= code && code <= -9800) {
-            msg = @"Connection failed: SSL problem (possibly the server doesn't support SSL or uses a bad certificate)";
-        }
-    }
-
-    if (!msg) {
-        msg = [error localizedDescription];
-    }
-
+    _active = _connecting = NO;
+    _sendQueueSize = 0;
     if ([_delegate respondsToSelector:@selector(tcpClient:error:)]) {
-        [_delegate tcpClient:self error:msg];
+        [_delegate tcpClient:self error:message];
     }
-}
-
-- (void)onSocketDidDisconnect:(AsyncSocket*)sender
-{
-    if (![self checkTag:sender]) return;
-
-    [self close];
-
     if ([_delegate respondsToSelector:@selector(tcpClientDidDisconnect:)]) {
         [_delegate tcpClientDidDisconnect:self];
     }
-}
-
-- (void)onSocket:(AsyncSocket *)sender didReadData:(NSData *)data withTag:(long)aTag
-{
-    if (![self checkTag:sender]) return;
-
-    [_buffer appendData:data];
-
-    if ([_delegate respondsToSelector:@selector(tcpClientDidReceiveData:)]) {
-        [_delegate tcpClientDidReceiveData:self];
-    }
-
-    [self waitRead];
-}
-
-- (void)onSocket:(AsyncSocket*)sender didWriteDataWithTag:(long)aTag
-{
-    if (![self checkTag:sender]) return;
-
-    --_sendQueueSize;
-
-    if ([_delegate respondsToSelector:@selector(tcpClientDidSendData:)]) {
-        [_delegate tcpClientDidSendData:self];
-    }
-}
-
-- (BOOL)checkTag:(AsyncSocket*)sock
-{
-    return _tag == [sock userData];
-}
-
-- (void)waitRead
-{
-    [_conn readDataWithTimeout:-1 tag:0];
 }
 
 @end

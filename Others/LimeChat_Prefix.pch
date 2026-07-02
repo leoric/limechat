@@ -4,6 +4,7 @@
 #ifdef __OBJC__
     #import <Cocoa/Cocoa.h>
     #import <Foundation/Foundation.h>
+    // RegisterEventHotKey remains the only sandbox-safe global shortcut API.
     #import <Carbon/Carbon.h>
 #endif
 

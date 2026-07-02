@@ -2,7 +2,6 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "AppController.h"
-#import <Carbon/Carbon.h>
 #import "Preferences.h"
 #import "IRC.h"
 #import "IRCTreeItem.h"

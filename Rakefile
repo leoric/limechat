@@ -112,7 +112,6 @@ task :test_tcp_transport do |t|
     ROOT_PATH + 'Tests/TCPTransportTests.m',
     ROOT_PATH + 'Classes/Library/TCPClient.m',
     ROOT_PATH + 'Classes/Library/TCPServer.m',
-    ROOT_PATH + 'Classes/Library/AsyncSocket.m',
   ]
 
   sh [
@@ -170,8 +169,36 @@ task :test_yaml do |t|
   sh "\"#{test_binary}\""
 end
 
+desc 'Run isolated key code translation tests'
+task :test_key_code_translator do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'KeyCodeTranslatorTests'
+  sources = [
+    ROOT_PATH + 'Tests/KeyCodeTranslatorTests.m',
+    ROOT_PATH + 'Classes/Views/KeyRecorder/KeyCodeTranslator.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    '-framework CoreGraphics',
+    %(-I"#{ROOT_PATH + 'Classes/Views/KeyRecorder'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
 desc 'Run all isolated regression tests'
-task :test => [:test_irc_message, :test_input_history, :test_tcp_transport, :test_yaml]
+task :test => [
+  :test_irc_message,
+  :test_input_history,
+  :test_tcp_transport,
+  :test_yaml,
+  :test_key_code_translator,
+]
 
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|

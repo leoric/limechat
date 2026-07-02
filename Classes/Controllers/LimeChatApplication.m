@@ -30,11 +30,7 @@ enum {
 {
     if ([e type] == NSEventTypeSystemDefined && [e subtype] == kEventHotKeyPressedSubtype) {
         if (_hotkey && [_hotkey enabled]) {
-            unsigned long long handle = (unsigned long long)_hotkey.handle;
-            unsigned long long data1 = [e data1];
-            handle &= 0xffffffff;
-            data1 &= 0xffffffff;
-            if (handle == data1) {
+            if ([_hotkey matchesSystemEvent:e]) {
                 id delegate = [self delegate];
                 if ([delegate respondsToSelector:@selector(applicationDidReceiveHotKey:)]) {
                     [delegate applicationDidReceiveHotKey:self];

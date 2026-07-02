@@ -60,7 +60,6 @@
 		782DA8A212DB5A3800C07861 /* IRCWorld.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12911737F660044E7A1 /* IRCWorld.m */; };
 		782DA8A312DB5A3800C07861 /* IRCWorldConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12B11737F660044E7A1 /* IRCWorldConfig.m */; };
 		782DA8A412DB5A3800C07861 /* TimerCommand.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12D11737F660044E7A1 /* TimerCommand.m */; };
-		782DA8A512DB5A3800C07861 /* AsyncSocket.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13011737F660044E7A1 /* AsyncSocket.m */; };
 		782DA8A612DB5A3800C07861 /* FileLogger.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13211737F660044E7A1 /* FileLogger.m */; };
 		C0DE00010000000000000001 /* ChannelHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00010000000000000003 /* ChannelHistory.m */; };
 		C0DE00010000000000000006 /* ImageUploadClient.m in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00010000000000000005 /* ImageUploadClient.m */; };
@@ -344,8 +343,6 @@
 		78A8C12B11737F660044E7A1 /* IRCWorldConfig.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = IRCWorldConfig.m; sourceTree = "<group>"; };
 		78A8C12C11737F660044E7A1 /* TimerCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TimerCommand.h; sourceTree = "<group>"; };
 		78A8C12D11737F660044E7A1 /* TimerCommand.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TimerCommand.m; sourceTree = "<group>"; };
-		78A8C12F11737F660044E7A1 /* AsyncSocket.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AsyncSocket.h; sourceTree = "<group>"; };
-		78A8C13011737F660044E7A1 /* AsyncSocket.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AsyncSocket.m; sourceTree = "<group>"; };
 		78A8C13111737F660044E7A1 /* FileLogger.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FileLogger.h; sourceTree = "<group>"; };
 		78A8C13211737F660044E7A1 /* FileLogger.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FileLogger.m; sourceTree = "<group>"; };
 		C0DE00010000000000000002 /* ChannelHistory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ChannelHistory.h; sourceTree = "<group>"; };
@@ -762,8 +759,6 @@
 			isa = PBXGroup;
 			children = (
 				78A8C14911737F660044E7A1 /* YAML */,
-				78A8C12F11737F660044E7A1 /* AsyncSocket.h */,
-				78A8C13011737F660044E7A1 /* AsyncSocket.m */,
 				78A8C13111737F660044E7A1 /* FileLogger.h */,
 				78A8C13211737F660044E7A1 /* FileLogger.m */,
 				C0DE00010000000000000002 /* ChannelHistory.h */,
@@ -1092,7 +1087,6 @@
 				782DA8A212DB5A3800C07861 /* IRCWorld.m in Sources */,
 				782DA8A312DB5A3800C07861 /* IRCWorldConfig.m in Sources */,
 				782DA8A412DB5A3800C07861 /* TimerCommand.m in Sources */,
-				782DA8A512DB5A3800C07861 /* AsyncSocket.m in Sources */,
 				782DA8A612DB5A3800C07861 /* FileLogger.m in Sources */,
 				C0DE00010000000000000001 /* ChannelHistory.m in Sources */,
 				C0DE00010000000000000006 /* ImageUploadClient.m in Sources */,
