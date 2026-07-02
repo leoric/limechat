@@ -2,6 +2,7 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "TCPClient.h"
+#import "AsyncSocket.h"
 #import <Network/Network.h>
 #import <Security/SecProtocolOptions.h>
 
@@ -27,15 +28,13 @@
     return self;
 }
 
-- (id)initWithExistingConnection:(AsyncSocket*)socket
+- (id)initWithAcceptedConnection:(nw_connection_t)connection
 {
     self = [self init];
     if (self) {
-        _conn = socket;
-        _conn.delegate = self;
-        [_conn setUserData:_tag];
         _active = _connecting = YES;
         _sendQueueSize = 0;
+        [self startModernConnection:connection];
     }
     return self;
 }
@@ -193,6 +192,11 @@
     NSString* service = [NSString stringWithFormat:@"%d", _port];
     nw_endpoint_t endpoint = nw_endpoint_create_host(_host.UTF8String, service.UTF8String);
     nw_connection_t connection = nw_connection_create(endpoint, parameters);
+    [self startModernConnection:connection];
+}
+
+- (void)startModernConnection:(nw_connection_t)connection
+{
     _modernConnection = connection;
     int tag = _tag;
 

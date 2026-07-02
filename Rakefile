@@ -103,8 +103,35 @@ task :test_input_history do |t|
   sh "\"#{test_binary}\""
 end
 
+desc 'Run the Network.framework TCP listener and client loopback test'
+task :test_tcp_transport do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'TCPTransportTests'
+  sources = [
+    ROOT_PATH + 'Tests/TCPTransportTests.m',
+    ROOT_PATH + 'Classes/Library/TCPClient.m',
+    ROOT_PATH + 'Classes/Library/TCPServer.m',
+    ROOT_PATH + 'Classes/Library/AsyncSocket.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    '-framework Network',
+    '-framework Security',
+    '-framework SystemConfiguration',
+    '-framework CFNetwork',
+    %(-I"#{ROOT_PATH + 'Classes/Library'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
 desc 'Run all isolated regression tests'
-task :test => [:test_irc_message, :test_input_history]
+task :test => [:test_irc_message, :test_input_history, :test_tcp_transport]
 
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|
