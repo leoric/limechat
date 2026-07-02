@@ -6,16 +6,12 @@
 
 @implementation InputTextField
 
-- (void)drawRect:(NSRect)dirtyRect
-{
-    [super drawRect:dirtyRect];
-    [[self backgroundColor] set];
-    NSFrameRectWithWidth([self bounds], 3);
-}
-
 - (void)awakeFromNib
 {
     [super awakeFromNib];
+    self.bezeled = NO;
+    self.bordered = NO;
+    self.focusRingType = NSFocusRingTypeNone;
     [self registerForDraggedTypes:@[
         NSPasteboardTypeString,
         NSPasteboardTypePNG,
