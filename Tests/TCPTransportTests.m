@@ -4,6 +4,9 @@
 #import <Foundation/Foundation.h>
 #import "TCPClient.h"
 #import "TCPServer.h"
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 
 static void Assert(BOOL condition, NSString* message)
@@ -72,6 +75,18 @@ static BOOL RunUntil(BOOL (^condition)(void), NSTimeInterval timeout)
     return condition();
 }
 
+static BOOL ReadBytes(int socket, void* buffer, size_t length)
+{
+    uint8_t* bytes = buffer;
+    size_t offset = 0;
+    while (offset < length) {
+        ssize_t count = recv(socket, bytes + offset, length - offset, 0);
+        if (count <= 0) return NO;
+        offset += (size_t)count;
+    }
+    return YES;
+}
+
 
 int main(void)
 {
@@ -105,6 +120,170 @@ int main(void)
         [client close];
         [server closeAllClients];
         [server close];
+
+        if (@available(macOS 14.0, *)) {
+            int proxySocket = socket(AF_INET, SOCK_STREAM, 0);
+            Assert(proxySocket >= 0, @"create SOCKS5 test socket");
+
+            struct sockaddr_in address = {
+                .sin_len = sizeof(address),
+                .sin_family = AF_INET,
+                .sin_port = 0,
+                .sin_addr.s_addr = htonl(INADDR_LOOPBACK),
+            };
+            Assert(bind(proxySocket, (struct sockaddr*)&address, sizeof(address)) == 0,
+                   @"bind SOCKS5 test socket");
+            Assert(listen(proxySocket, 1) == 0, @"listen for SOCKS5 client");
+
+            socklen_t addressLength = sizeof(address);
+            Assert(getsockname(proxySocket, (struct sockaddr*)&address, &addressLength) == 0,
+                   @"read SOCKS5 test port");
+            int proxyPort = ntohs(address.sin_port);
+
+            NSData* proxyPayload =
+                [@"limechat-socks5-test" dataUsingEncoding:NSUTF8StringEncoding];
+            dispatch_semaphore_t proxyFinished = dispatch_semaphore_create(0);
+            __block BOOL proxyHandshakeValid = NO;
+            __block BOOL proxyCredentialsValid = NO;
+            __block NSData* tunneledData = nil;
+
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                int connection = accept(proxySocket, NULL, NULL);
+                if (connection < 0) {
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+
+                uint8_t greeting[2];
+                if (!ReadBytes(connection, greeting, sizeof(greeting)) || greeting[0] != 5) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                uint8_t methods[UINT8_MAX];
+                if (!ReadBytes(connection, methods, greeting[1])) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                uint8_t greetingReply[] = {5, 2};
+                send(connection, greetingReply, sizeof(greetingReply), 0);
+
+                uint8_t authHeader[2];
+                if (!ReadBytes(connection, authHeader, sizeof(authHeader)) ||
+                    authHeader[0] != 1) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                NSMutableData* username = [NSMutableData dataWithLength:authHeader[1]];
+                if (!ReadBytes(connection, username.mutableBytes, username.length)) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                uint8_t passwordLength = 0;
+                if (!ReadBytes(connection, &passwordLength, 1)) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                NSMutableData* password = [NSMutableData dataWithLength:passwordLength];
+                if (!ReadBytes(connection, password.mutableBytes, password.length)) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+                NSString* usernameString =
+                    [[NSString alloc] initWithData:username encoding:NSUTF8StringEncoding];
+                NSString* passwordString =
+                    [[NSString alloc] initWithData:password encoding:NSUTF8StringEncoding];
+                proxyCredentialsValid =
+                    [usernameString isEqualToString:@"limechat"] &&
+                    [passwordString isEqualToString:@"secret"];
+                uint8_t authReply[] = {1, proxyCredentialsValid ? 0 : 1};
+                send(connection, authReply, sizeof(authReply), 0);
+                if (!proxyCredentialsValid) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+
+                uint8_t request[4];
+                if (!ReadBytes(connection, request, sizeof(request)) ||
+                    request[0] != 5 || request[1] != 1) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+
+                size_t addressBytes = 0;
+                if (request[3] == 1) addressBytes = 4;
+                else if (request[3] == 4) addressBytes = 16;
+                else if (request[3] == 3) {
+                    uint8_t hostLength = 0;
+                    if (!ReadBytes(connection, &hostLength, 1)) {
+                        close(connection);
+                        dispatch_semaphore_signal(proxyFinished);
+                        return;
+                    }
+                    addressBytes = hostLength;
+                }
+                else {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+
+                uint8_t destination[UINT8_MAX + 2];
+                if (!ReadBytes(connection, destination, addressBytes + 2)) {
+                    close(connection);
+                    dispatch_semaphore_signal(proxyFinished);
+                    return;
+                }
+
+                uint8_t connectReply[] = {5, 0, 0, 1, 127, 0, 0, 1, 0, 0};
+                send(connection, connectReply, sizeof(connectReply), 0);
+                proxyHandshakeValid = YES;
+
+                NSMutableData* data = [NSMutableData dataWithLength:proxyPayload.length];
+                if (ReadBytes(connection, data.mutableBytes, data.length)) {
+                    tunneledData = data;
+                }
+                close(connection);
+                dispatch_semaphore_signal(proxyFinished);
+            });
+
+            delegate.outgoingConnected = NO;
+            TCPClient* proxiedClient = [TCPClient new];
+            proxiedClient.delegate = delegate;
+            proxiedClient.host = @"irc.example.test";
+            proxiedClient.port = 6667;
+            proxiedClient.useSocks = YES;
+            proxiedClient.socksVersion = 5;
+            proxiedClient.proxyHost = @"127.0.0.1";
+            proxiedClient.proxyPort = proxyPort;
+            proxiedClient.proxyUser = @"limechat";
+            proxiedClient.proxyPassword = @"secret";
+            [proxiedClient open];
+
+            Assert(RunUntil(^BOOL{
+                return delegate.outgoingConnected;
+            }, 3), @"SOCKS5 tunnel becomes ready");
+            [proxiedClient write:proxyPayload];
+
+            dispatch_time_t proxyTimeout =
+                dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC);
+            Assert(dispatch_semaphore_wait(proxyFinished, proxyTimeout) == 0,
+                   @"SOCKS5 proxy receives tunneled data");
+            Assert(proxyCredentialsValid, @"SOCKS5 username and password match");
+            Assert(proxyHandshakeValid, @"SOCKS5 CONNECT handshake is valid");
+            Assert([tunneledData isEqualToData:proxyPayload], @"SOCKS5 payload matches");
+
+            [proxiedClient close];
+            close(proxySocket);
+        }
+
         NSLog(@"TCP transport tests passed");
     }
     return 0;

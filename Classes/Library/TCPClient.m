@@ -5,6 +5,7 @@
 #import "AsyncSocket.h"
 #import <Network/Network.h>
 #import <Security/SecProtocolOptions.h>
+#import <SystemConfiguration/SystemConfiguration.h>
 
 
 #define LF  0xa
@@ -58,9 +59,15 @@
     _active = _connecting = YES;
     _sendQueueSize = 0;
 
-    // Keep the legacy stream transport only for SOCKS, which Network.framework
-    // does not expose compatibly with LimeChat's existing proxy settings.
-    if (_useSystemSocks || _useSocks) {
+    BOOL usesProxy = _useSystemSocks || _useSocks;
+    BOOL supportsModernSocks = NO;
+    if (@available(macOS 14.0, *)) {
+        supportsModernSocks = YES;
+    }
+
+    // Network.framework supports SOCKS5 starting with macOS 14. Keep the
+    // legacy stream transport only for SOCKS4 and older supported systems.
+    if (usesProxy && (!supportsModernSocks || (!_useSystemSocks && _socksVersion == 4))) {
         _conn = [[AsyncSocket alloc] initWithDelegate:self userData:_tag];
         [_conn connectToHost:_host onPort:_port error:NULL];
     }
@@ -189,6 +196,20 @@
                                                        NW_PARAMETERS_DEFAULT_CONFIGURATION);
     }
 
+    if (@available(macOS 14.0, *)) {
+        if ((_useSystemSocks || (_useSocks && _socksVersion == 5)) &&
+            ![self configureModernSocksForParameters:parameters]) {
+            _active = _connecting = NO;
+            if ([_delegate respondsToSelector:@selector(tcpClient:error:)]) {
+                [_delegate tcpClient:self error:@"The SOCKS proxy configuration is incomplete."];
+            }
+            if ([_delegate respondsToSelector:@selector(tcpClientDidDisconnect:)]) {
+                [_delegate tcpClientDidDisconnect:self];
+            }
+            return;
+        }
+    }
+
     NSString* service = [NSString stringWithFormat:@"%d", _port];
     nw_endpoint_t endpoint = nw_endpoint_create_host(_host.UTF8String, service.UTF8String);
     nw_connection_t connection = nw_connection_create(endpoint, parameters);
@@ -217,6 +238,42 @@
             }
         });
     nw_connection_start(connection);
+}
+
+- (BOOL)configureModernSocksForParameters:(nw_parameters_t)parameters API_AVAILABLE(macos(14.0))
+{
+    NSString* host = _proxyHost;
+    int port = _proxyPort;
+    NSString* user = _proxyUser;
+    NSString* password = _proxyPassword;
+
+    if (_useSystemSocks) {
+        NSDictionary* proxies = CFBridgingRelease(SCDynamicStoreCopyProxies(NULL));
+        host = [proxies objectForKey:(NSString*)kSCPropNetProxiesSOCKSProxy];
+        port = [[proxies objectForKey:(NSString*)kSCPropNetProxiesSOCKSPort] intValue];
+        if (@available(macOS 15.0, *)) {
+            user = [proxies objectForKey:(NSString*)kSCPropNetProxiesSOCKSUser];
+        }
+        password = nil;
+    }
+
+    if (!host.length || port < 1 || port > UINT16_MAX) return NO;
+
+    NSString* service = [NSString stringWithFormat:@"%d", port];
+    nw_endpoint_t endpoint = nw_endpoint_create_host(host.UTF8String, service.UTF8String);
+    nw_proxy_config_t proxy = nw_proxy_config_create_socksv5(endpoint);
+    if (user.length) {
+        nw_proxy_config_set_username_and_password(proxy, user.UTF8String,
+                                                   password.length ? password.UTF8String : NULL);
+    }
+    nw_proxy_config_set_failover_allowed(proxy, false);
+
+    NSString* contextName = [NSString stringWithFormat:@"net.limechat.socks.%@",
+                             [NSUUID UUID].UUIDString];
+    nw_privacy_context_t context = nw_privacy_context_create(contextName.UTF8String);
+    nw_privacy_context_add_proxy(context, proxy);
+    nw_parameters_set_privacy_context(parameters, context);
+    return YES;
 }
 
 - (void)receiveFromModernConnection:(nw_connection_t)connection tag:(int)tag
