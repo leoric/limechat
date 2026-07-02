@@ -81,6 +81,30 @@ task :test_irc_message do |t|
   sh "\"#{test_binary}\""
 end
 
+desc 'Run isolated input history tests'
+task :test_input_history do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'InputHistoryTests'
+  sources = [
+    ROOT_PATH + 'Tests/InputHistoryTests.m',
+    ROOT_PATH + 'Classes/Library/InputHistory.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    %(-I"#{ROOT_PATH + 'Classes/Library'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run all isolated regression tests'
+task :test => [:test_irc_message, :test_input_history]
+
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|
   sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'

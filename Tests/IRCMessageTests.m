@@ -28,6 +28,30 @@ int main(void)
         Assert([[message.tags objectForKey:@"trail"] isEqualToString:@"x"], @"trailing backslash");
         Assert(message.timestamp == 1723660043, @"server time");
 
+        IRCMessage* cap = [[IRCMessage alloc] initWithLine:
+            @":irc.example CAP * LS * :server-time sasl=PLAIN,EXTERNAL"];
+        Assert([cap.command isEqualToString:@"CAP"], @"CAP command");
+        Assert([[cap paramAt:1] isEqualToString:@"LS"], @"CAP subcommand");
+        Assert([[cap paramAt:2] isEqualToString:@"*"], @"CAP continuation");
+        Assert([[cap paramAt:3] isEqualToString:@"server-time sasl=PLAIN,EXTERNAL"],
+               @"CAP capability list");
+
+        IRCMessage* numeric = [[IRCMessage alloc] initWithLine:
+            @":irc.example 001 tester :Welcome to IRC"];
+        Assert(numeric.numericReply == 1, @"numeric reply");
+        Assert(numeric.sender.isServer, @"server prefix");
+        Assert([[numeric sequence:1] isEqualToString:@"Welcome to IRC"], @"trailing parameter");
+
+        IRCMessage* unixTime = [[IRCMessage alloc] initWithLine:
+            @"@t=1723660043 :nick!user@example.test NOTICE tester :hello"];
+        Assert(unixTime.timestamp == 1723660043, @"legacy Unix server time");
+
+        IRCMessage* malformedTags = [[IRCMessage alloc] initWithLine:
+            @"@=ignored;;valid=value PRIVMSG #limechat :body"];
+        Assert(malformedTags.tags.count == 1, @"empty tag names ignored");
+        Assert([[malformedTags.tags objectForKey:@"valid"] isEqualToString:@"value"],
+               @"valid tag after malformed tags");
+
         NSLog(@"IRCMessage tests passed");
     }
     return 0;
