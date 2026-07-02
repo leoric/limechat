@@ -152,7 +152,7 @@ syck_parser_set_root_on_error( SyckParser *p, SYMID roer )
  * Allocate the parser
  */
 SyckParser *
-syck_new_parser()
+syck_new_parser(void)
 {
     SyckParser *p;
     p = S_ALLOC( SyckParser );
@@ -174,7 +174,7 @@ syck_new_parser()
     return p;
 }
 
-int
+SYMID
 syck_add_sym( SyckParser *p, char *data )
 {
     SYMID id = 0;
@@ -190,15 +190,18 @@ syck_add_sym( SyckParser *p, char *data )
 int
 syck_lookup_sym( SyckParser *p, SYMID id, char **data )
 {
+    st_data_t value;
     if ( p->syms == NULL ) return 0;
-    return st_lookup( p->syms, id, (st_data_t *)data );
+    if ( ! st_lookup( p->syms, (st_data_t)id, &value ) ) return 0;
+    *data = (char *)value;
+    return 1;
 }
 
 int
-syck_st_free_nodes( char *key, SyckNode *n, char *arg )
+syck_st_free_nodes(st_data_t key, st_data_t value, st_data_t arg)
 {
+    SyckNode *n = (SyckNode *)value;
     if ( n != (void *)1 ) syck_free_node( n );
-    n = NULL;
     return ST_CONTINUE;
 }
 
@@ -355,8 +358,8 @@ syck_parser_pop_level( SyckParser *p )
     free( p->levels[p->lvl_idx].domain );
 }
 
-void 
-syck_parser_add_level( SyckParser *p, int len, enum syck_level_status status )
+void
+syck_parser_add_level( SyckParser *p, ptrdiff_t len, enum syck_level_status status )
 {
     ASSERT( p != NULL );
     if ( p->lvl_idx + 1 > p->lvl_capa )
@@ -500,4 +503,3 @@ syck_default_error_handler( SyckParser *p, const char *msg )
         (long long)(p->cursor - p->lineptr),
         msg );
 }
-

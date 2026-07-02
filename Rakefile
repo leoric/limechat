@@ -137,15 +137,24 @@ task :test_yaml do |t|
   test_binary = test_path + 'YAMLTests'
   yaml_path = ROOT_PATH + 'Classes/Library/YAML'
   syck_path = yaml_path + 'syck'
+  c_sources = %w[bytecode.c emitter.c gram.c handler.c implicit.c node.c syck.c syck_st.c token.c yaml2byte.c].map {
+    |source| syck_path + source
+  }
   sources = [
     ROOT_PATH + 'Tests/YAMLTests.m',
     yaml_path + 'SyckInput.m',
     yaml_path + 'YAMLCategories.m',
     ROOT_PATH + 'Classes/Helpers/GTMBase64.m',
-    *%w[bytecode.c emitter.c gram.c handler.c implicit.c node.c syck.c syck_st.c token.c yaml2byte.c].map {
-      |source| syck_path + source
-    },
+    *c_sources,
   ]
+
+  sh [
+    'xcrun clang',
+    '-std=c23',
+    '-fsyntax-only',
+    %(-I"#{syck_path}"),
+    c_sources.map { |source| %("#{source}") },
+  ].flatten.join(' ')
 
   sh [
     'xcrun clang',
