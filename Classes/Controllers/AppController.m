@@ -74,6 +74,7 @@
 
     _fieldEditor = [[FieldEditorTextView alloc] initWithFrame:NSZeroRect];
     [_fieldEditor setFieldEditor:YES];
+    _fieldEditor.textContainerInset = NSMakeSize(0, 2);
     _fieldEditor.pasteDelegate = self;
     _text.dropDelegate = self;
 
