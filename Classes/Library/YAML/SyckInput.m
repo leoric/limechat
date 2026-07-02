@@ -7,6 +7,13 @@ static void cocoa_syck_error_handler( SyckParser *p, const char *msg )
     LOG(@"syck error:%s position:(%d, %d)", msg, p->linect, (int)(p->cursor - p->lineptr));
 }
 
+static id cocoa_syck_lookup_object(SyckParser *parser, SYMID symbol)
+{
+    char* value = NULL;
+    if (!syck_lookup_sym(parser, symbol, &value)) return nil;
+    return (__bridge id)(void*)value;
+}
+
 static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
 {
     SYMID oid;
@@ -27,7 +34,8 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             transferred = 1;
             if ( type_id == NULL || strcmp( type_id, "str" ) == 0 )
             {
-                v = [NSString yamlStringWithUTF8String:n->data.str->ptr length:n->data.str->len];
+                v = [NSString yamlStringWithUTF8String:n->data.str->ptr
+                                                length:(NSUInteger)n->data.str->len];
             }
             else if ( strcmp( type_id, "null" ) == 0 )
             {
@@ -35,9 +43,12 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             }
             else if ( strcmp( type_id, "binary" ) == 0 )
             {
-                v = [GTMBase64 decodeString:[NSString yamlStringWithUTF8String:n->data.str->ptr length:n->data.str->len]];
+                v = [GTMBase64 decodeString:
+                    [NSString yamlStringWithUTF8String:n->data.str->ptr
+                                               length:(NSUInteger)n->data.str->len]];
 
-                NSString *string = [NSString yamlStringWithUTF8String:[v bytes] length:[v length]];
+                NSString *string = [NSString yamlStringWithUTF8String:[v bytes]
+                                                               length:[v length]];
                 if(string)
                 {
                     v = string;
@@ -120,15 +131,15 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             }
             else if ( strcmp( type_id, "float#nan" ) == 0 )
             {
-                v = [NSNumber numberWithFloat:NAN];
+                v = [NSNumber numberWithDouble:strtod("NAN", NULL)];
             }
             else if ( strcmp( type_id, "float#inf" ) == 0 )
             {
-                v = [NSNumber numberWithFloat:INFINITY];
+                v = [NSNumber numberWithDouble:strtod("INFINITY", NULL)];
             }
             else if ( strcmp( type_id, "float#neginf" ) == 0 )
             {
-                v = [NSNumber numberWithFloat:-INFINITY];
+                v = [NSNumber numberWithDouble:-strtod("INFINITY", NULL)];
             }
             else if ( strncmp( type_id, "float", 5 ) == 0 )
             {
@@ -163,7 +174,8 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             }
             else
             {
-                v = [NSString yamlStringWithUTF8String:n->data.str->ptr length:n->data.str->len];
+                v = [NSString yamlStringWithUTF8String:n->data.str->ptr
+                                                length:(NSUInteger)n->data.str->len];
                 transferred = 0;
             }
             break;
@@ -173,7 +185,7 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             for ( i = 0; i < n->data.list->idx; i++ )
             {
                 oid = syck_seq_read( n, i );
-                syck_lookup_sym( p, oid, (char **)&o2 );
+                o2 = cocoa_syck_lookup_object(p, oid);
                 [v addObject:o2];
             }
             if ( type_id != NULL && strcmp( type_id, "set" ) == 0 )
@@ -192,9 +204,9 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
             for ( i = 0; i < n->data.pairs->idx; i++ )
             {
                 oid = syck_map_read( n, map_key, i );
-                syck_lookup_sym( p, oid, (char **)&o2 );
+                o2 = cocoa_syck_lookup_object(p, oid);
                 oid = syck_map_read( n, map_value, i );
-                syck_lookup_sym( p, oid, (char **)&o3 );
+                o3 = cocoa_syck_lookup_object(p, oid);
 
                 if([o2 isEqualToString:@"MERGE"])
                 {
@@ -228,7 +240,9 @@ static SYMID cocoa_syck_parse_handler(SyckParser *p, SyckNode *n)
     if(!v)
         v = [NSNull null];
 
-    oid = syck_add_sym( p, (char*)v );
+    NSMutableArray* objectPool = (__bridge NSMutableArray*)p->bonus;
+    [objectPool addObject:v];
+    oid = syck_add_sym(p, (char*)(__bridge void*)v);
     return oid;
 }
 
@@ -237,6 +251,8 @@ id yaml_parse_raw_utf8(const char *str, long len)
     id obj = NULL;
     SYMID v;
     SyckParser *parser = syck_new_parser();
+    NSMutableArray* objectPool = [NSMutableArray array];
+    parser->bonus = (__bridge void*)objectPool;
 
     syck_parser_str( parser, str, len, NULL );
     syck_parser_handler( parser, cocoa_syck_parse_handler );
@@ -246,7 +262,7 @@ id yaml_parse_raw_utf8(const char *str, long len)
 
     v = syck_parse( parser );
     if(v)
-        syck_lookup_sym( parser, v, (char **)&obj );
+        obj = cocoa_syck_lookup_object(parser, v);
 
     syck_free_parser( parser );
     return obj;

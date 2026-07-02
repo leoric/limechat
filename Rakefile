@@ -130,8 +130,39 @@ task :test_tcp_transport do |t|
   sh "\"#{test_binary}\""
 end
 
+desc 'Run isolated YAML parser and ARC ownership tests'
+task :test_yaml do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'YAMLTests'
+  yaml_path = ROOT_PATH + 'Classes/Library/YAML'
+  syck_path = yaml_path + 'syck'
+  sources = [
+    ROOT_PATH + 'Tests/YAMLTests.m',
+    yaml_path + 'SyckInput.m',
+    yaml_path + 'YAMLCategories.m',
+    ROOT_PATH + 'Classes/Helpers/GTMBase64.m',
+    *%w[bytecode.c emitter.c gram.c handler.c implicit.c node.c syck.c syck_st.c token.c yaml2byte.c].map {
+      |source| syck_path + source
+    },
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    %(-include "#{ROOT_PATH + 'Others/LimeChat_Prefix.pch'}"),
+    %(-I"#{yaml_path}"),
+    %(-I"#{syck_path}"),
+    %(-I"#{ROOT_PATH + 'Classes/Helpers'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
 desc 'Run all isolated regression tests'
-task :test => [:test_irc_message, :test_input_history, :test_tcp_transport]
+task :test => [:test_irc_message, :test_input_history, :test_tcp_transport, :test_yaml]
 
 desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
 task :sign_ad_hoc => :build do |t|

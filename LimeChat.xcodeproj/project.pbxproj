@@ -30,9 +30,9 @@
 		782DA88312DB5A3800C07861 /* TopicSheet.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0E611737F660044E7A1 /* TopicSheet.m */; };
 		782DA88412DB5A3800C07861 /* WelcomeDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0E811737F660044E7A1 /* WelcomeDialog.m */; };
 		782DA88512DB5A3800C07861 /* WhoisDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0EA11737F660044E7A1 /* WhoisDialog.m */; };
-		782DA88612DB5A3800C07861 /* GTMBase64.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0ED11737F660044E7A1 /* GTMBase64.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
-		782DA88712DB5A3800C07861 /* GTMNSString+HTML.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
-		782DA88812DB5A3800C07861 /* GTMNSString+URLArguments.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+		782DA88612DB5A3800C07861 /* GTMBase64.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0ED11737F660044E7A1 /* GTMBase64.m */; };
+		782DA88712DB5A3800C07861 /* GTMNSString+HTML.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */; };
+		782DA88812DB5A3800C07861 /* GTMNSString+URLArguments.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */; };
 		782DA88A12DB5A3800C07861 /* NSColorHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F711737F660044E7A1 /* NSColorHelper.m */; };
 		782DA88B12DB5A3800C07861 /* NSDataHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F911737F660044E7A1 /* NSDataHelper.m */; };
 		782DA88C12DB5A3800C07861 /* NSDictionaryHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0FB11737F660044E7A1 /* NSDictionaryHelper.m */; };
@@ -82,7 +82,7 @@
 		782DA8B812DB5A3800C07861 /* syck_st.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15711737F660044E7A1 /* syck_st.c */; };
 		782DA8B912DB5A3800C07861 /* token.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15A11737F660044E7A1 /* token.c */; };
 		782DA8BA12DB5A3800C07861 /* yaml2byte.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15B11737F660044E7A1 /* yaml2byte.c */; };
-		782DA8BB12DB5A3800C07861 /* SyckInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15D11737F660044E7A1 /* SyckInput.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+		782DA8BB12DB5A3800C07861 /* SyckInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15D11737F660044E7A1 /* SyckInput.m */; };
 		782DA8BC12DB5A3800C07861 /* YAMLCategories.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16011737F660044E7A1 /* YAMLCategories.m */; };
 		782DA8BD12DB5A3800C07861 /* LogTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16911737F660044E7A1 /* LogTheme.m */; };
 		782DA8BE12DB5A3800C07861 /* OtherTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16B11737F660044E7A1 /* OtherTheme.m */; };

@@ -16,7 +16,7 @@
 @end
 
 @interface NSString (YAMLAdditions)
-+ (id)yamlStringWithUTF8String:(const char *)bytes length:(unsigned)length;
++ (id)yamlStringWithUTF8String:(const char *)bytes length:(NSUInteger)length;
 - (int)yamlIndent;
 - (NSString*)yamlIndented:(int)indent;
 - (NSString*)yamlDescriptionWithIndent:(int)indent;

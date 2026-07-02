@@ -72,7 +72,7 @@ static BOOL yamlClass(id object)
 
 @implementation NSString (YAMLAdditions)
 
-+ (id)yamlStringWithUTF8String:(const char *)bytes length:(unsigned)length
++ (id)yamlStringWithUTF8String:(const char *)bytes length:(NSUInteger)length
 {
     NSString *str = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
     return str;
@@ -80,19 +80,19 @@ static BOOL yamlClass(id object)
 
 - (int)yamlIndent
 {
-    int i;
+    NSUInteger i;
     //calculate the indent
     i = 0;
     while(i < [self length] && [self characterAtIndex:i] == ' ')
         i = i+1;
 
-    return i;
+    return (int)i;
 }
 
 - (NSString*)yamlIndented:(int)indent
 {
     NSRange				lineRange;
-    int					i = [self length]-1;
+    NSInteger			i = (NSInteger)[self length] - 1;
     NSMutableString		*indented = [NSMutableString stringWithString:self];
 
     char strIndent[indent+1];
@@ -106,7 +106,7 @@ static BOOL yamlClass(id object)
 
         [indented insertString:stringIndent atIndex:lineRange.location];
 
-        i = lineRange.location - 1;
+        i = (NSInteger)lineRange.location - 1;
     }
 
     return indented;
@@ -202,7 +202,7 @@ static BOOL yamlClass(id object)
 - (NSArray*)yamlCollectWithSelector:(SEL)aSelector withObject:(id)anObject
 {
     NSMutableArray  *array = [NSMutableArray array];
-    unsigned i, c = [self count];
+    NSUInteger i, c = [self count];
 
     for (i=0; i<c; i++)
     {
@@ -217,7 +217,7 @@ static BOOL yamlClass(id object)
 - (NSArray*)yamlCollectWithSelector:(SEL)aSelector
 {
     NSMutableArray  *array = [NSMutableArray array];
-    unsigned i, c = [self count];
+    NSUInteger i, c = [self count];
 
     for (i=0; i<c; i++)
     {
@@ -333,7 +333,7 @@ static BOOL yamlClass(id object)
 {
     NSMutableDictionary  *dict = [NSMutableDictionary dictionary];
     NSArray *allKeys = [self allKeys];
-    unsigned i, c = [allKeys count];
+    NSUInteger i, c = [allKeys count];
 
     for (i=0; i<c; i++)
     {
@@ -351,7 +351,7 @@ static BOOL yamlClass(id object)
 {
     NSMutableDictionary  *dict = [NSMutableDictionary dictionary];
     NSArray *allKeys = [self allKeys];
-    unsigned i, c = [allKeys count];
+    NSUInteger i, c = [allKeys count];
 
     for (i=0; i<c; i++)
     {
@@ -375,7 +375,7 @@ static BOOL yamlClass(id object)
 }
 
 - (void)yamlPerformSelector:(SEL)sel withEachObjectInArray:(NSArray *)array {
-    unsigned i, c = [array count];
+    NSUInteger i, c = [array count];
     for (i=0; i<c; i++) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
