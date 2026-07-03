@@ -118,6 +118,7 @@
 
 - (void)activate
 {
+    self.isJoining = NO;
     self.isActive = YES;
     [_members removeAllObjects];
     [_mode clear];
@@ -131,6 +132,7 @@
 
 - (void)deactivate
 {
+    self.isJoining = NO;
     self.isActive = NO;
     [_members removeAllObjects];
     _isOp = NO;

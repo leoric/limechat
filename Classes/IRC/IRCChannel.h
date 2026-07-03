@@ -29,6 +29,7 @@
 @property (nonatomic) BOOL isModeInit;
 @property (nonatomic) BOOL isNamesInit;
 @property (nonatomic) BOOL isWhoInit;
+@property (nonatomic) BOOL isJoining;
 @property (nonatomic, readonly) BOOL isChannel;
 @property (nonatomic, readonly) BOOL isTalk;
 

@@ -579,21 +579,24 @@
 - (void)joinChannel:(IRCChannel*)channel
 {
     if (!_isLoggedIn) return;
-    if (channel.isActive) return;
+    if (channel.isActive || channel.isJoining) return;
 
     NSString* password = channel.config.password;
     if (!password.length) password = nil;
 
+    channel.isJoining = YES;
     [self send:JOIN, channel.name, password, nil];
 }
 
 - (void)joinChannel:(IRCChannel*)channel password:(NSString*)password
 {
     if (!_isLoggedIn) return;
+    if (channel.isJoining) return;
 
     if (!password.length) password = channel.config.password;
     if (!password.length) password = nil;
 
+    channel.isJoining = YES;
     [self send:JOIN, channel.name, password, nil];
 }
 
@@ -703,6 +706,7 @@
     NSMutableString* pass = [NSMutableString string];
 
     for (IRCChannel* c in chans) {
+        c.isJoining = YES;
         NSMutableString* prevTarget = [target mutableCopy];
         NSMutableString* prevPass = [pass mutableCopy];
 
@@ -848,6 +852,21 @@
             }
             else {
                 // text
+                if (channel.isChannel && !channel.isActive) {
+                    if (!_isLoggedIn) return NO;
+
+                    if (!channel.isJoining) {
+                        [self joinChannel:channel];
+                        [self printSystem:channel
+                                    text:@"Joining the channel before sending. Press Return again after the JOIN completes."];
+                    }
+                    else {
+                        [self printSystem:channel
+                                    text:@"Waiting for the channel JOIN to complete before sending."];
+                    }
+                    return NO;
+                }
+
                 if ([s hasPrefix:@"/"]) {
                     s = [s substringFromIndex:1];
                 }
@@ -926,6 +945,7 @@
 - (void)sendText:(NSString*)str command:(NSString*)command channel:(IRCChannel*)channel
 {
     if (!str.length) return;
+    if (channel.isChannel && !channel.isActive) return;
 
     LogLineType type;
     if ([command isEqualToString:NOTICE]) {
@@ -1553,6 +1573,14 @@
     else if ([cmd isEqualToString:JOIN] || [cmd isEqualToString:INVITE]) {
         if (!s.length && !cutColon) {
             s = nil;
+        }
+        if ([cmd isEqualToString:JOIN]) {
+            for (NSString* channelName in [targetChannelName componentsSeparatedByString:@","]) {
+                IRCChannel* channel = [self findChannel:channelName];
+                if (channel && !channel.isActive) {
+                    channel.isJoining = YES;
+                }
+            }
         }
         [self send:cmd, targetChannelName, s, nil];
     }
@@ -2730,7 +2758,9 @@
     if (c) {
         if ([nick isEqualNoCase:_myNick]) {
             myself = YES;
+            BOOL rejoining = c.isJoining;
             [c deactivate];
+            c.isJoining = rejoining;
             [self reloadTree];
         }
         [c removeMember:nick];
@@ -3300,7 +3330,7 @@
         _capNegotiating = NO;
     }
 
-    if (400 <= n && n < 600 && n != 403 && n != 422) {
+    if (400 <= n && n < 600 && n != 422) {
         [self receiveErrorNumericReply:m];
         return;
     }
@@ -3739,6 +3769,21 @@
     int n = m.numericReply;
 
     switch (n) {
+        case 403:	// ERR_NOSUCHCHANNEL
+        case 405:	// ERR_TOOMANYCHANNELS
+        case 437:	// ERR_UNAVAILRESOURCE
+        case 471:	// ERR_CHANNELISFULL
+        case 473:	// ERR_INVITEONLYCHAN
+        case 474:	// ERR_BANNEDFROMCHAN
+        case 475:	// ERR_BADCHANNELKEY
+        case 476:	// ERR_BADCHANMASK
+        case 477:	// ERR_NEEDREGGEDNICK
+        case 489:	// ERR_SECUREONLYCHAN
+        {
+            IRCChannel* channel = [self findChannel:[m paramAt:1]];
+            channel.isJoining = NO;
+            break;
+        }
         case 401:	// ERR_NOSUCHNICK
         {
             NSString* nick = [m paramAt:1];
@@ -3846,6 +3891,7 @@
     _identifyCTCP = NO;
 
     for (IRCChannel* c in _channels) {
+        c.isJoining = NO;
         if (c.isActive) {
             [c deactivate];
             [self printSystem:c text:@"Disconnected"];

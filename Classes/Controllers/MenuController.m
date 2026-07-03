@@ -442,6 +442,13 @@
     IRCChannel* c = [_world findChannelByClientId:_pasteSheet.uid channelId:_pasteSheet.cid];
     if (!u || !c) return;
 
+    if (c.isChannel && !c.isActive) {
+        [u joinChannel:c];
+        [_text setStringValue:s];
+        [_world focusInputText];
+        return;
+    }
+
     NSArray* lines = [s splitIntoLines];
     for (NSString* line in lines) {
         if (line.length) {
