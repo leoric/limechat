@@ -464,7 +464,7 @@ module Util
   def prerelease_version
     version = ENV['VERSION'].to_s.sub(/\Av/, '')
     unless version.match?(/\A\d+\.\d+\.\d+-beta\.\d+\z/)
-      abort 'VERSION must use the form v2.48.0-beta.1'
+      abort 'VERSION must use the form v3.0.0-beta.1'
     end
     version
   end

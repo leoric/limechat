@@ -48,7 +48,7 @@ Ad-hoc signed, non-notarized beta packages can be created for community
 testing:
 
 ```sh
-VERSION=v2.48.0-beta.1 rake package_prerelease
+VERSION=v3.0.0-beta.1 rake package_prerelease
 ```
 
 Beta tags matching `v*-beta.*` trigger a GitHub Actions workflow that creates a

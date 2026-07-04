@@ -23,8 +23,8 @@ Start from a clean, tested commit. Use a numeric application version followed
 by a beta number:
 
 ```sh
-git tag -a v2.48.0-beta.1 -m "LimeChat 2.48.0 beta 1"
-git push fork v2.48.0-beta.1
+git tag -a v3.0.0-beta.1 -m "LimeChat 3.0.0 beta 1"
+git push fork v3.0.0-beta.1
 ```
 
 Review the workflow result and draft release on GitHub before publishing it.
