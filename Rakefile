@@ -9,6 +9,8 @@ APP_NAME = APP_SHORT_NAME + '.app'
 ROOT_PATH = Pathname.new(__FILE__).dirname
 BUILD_PATH = ROOT_PATH + 'build/Release'
 BUILT_APP_PATH = BUILD_PATH + APP_NAME
+LEGACY_PROFILE_BUILD_PATH = ROOT_PATH + 'build/LegacyProfile'
+LEGACY_PROFILE_APP_PATH = LEGACY_PROFILE_BUILD_PATH + APP_NAME
 RELEASE_BUILD_PATH = BUILT_APP_PATH
 README_PATH = ROOT_PATH + 'README.md'
 GPL_PATH = ROOT_PATH + 'GPL.txt'
@@ -55,6 +57,41 @@ task :verify => :build do |t|
   sh "lipo \"#{sparkle_executable_path}\" -verify_arch arm64 x86_64"
   sh "otool -L \"#{executable_path}\" | grep '@rpath/Sparkle.framework'"
   sh "strings \"#{executable_path}\" | grep -q 'timeIntervalFromISO8601String'"
+end
+
+desc 'Build an unsandboxed local test app that uses the legacy App Store profile'
+task :build_legacy_profile do |t|
+  sh [
+    'xcodebuild',
+    "-project #{APP_SHORT_NAME}.xcodeproj",
+    "-scheme #{APP_SHORT_NAME}",
+    '-configuration Release',
+    '-sdk macosx',
+    "-destination 'generic/platform=macOS'",
+    %(-derivedDataPath "#{ROOT_PATH + 'build/LegacyProfileDerivedData'}"),
+    'ARCHS="arm64 x86_64"',
+    'ONLY_ACTIVE_ARCH=NO',
+    'CODE_SIGNING_ALLOWED=NO',
+    'GCC_PREPROCESSOR_DEFINITIONS="TARGET_APP_STORE"',
+    'INFOPLIST_FILE="Others/AppStore/Info-AppStore.plist"',
+    'PRODUCT_BUNDLE_IDENTIFIER="net.limechat.LimeChat-AppStore"',
+    %(CONFIGURATION_BUILD_DIR="#{LEGACY_PROFILE_BUILD_PATH}"),
+    'build',
+  ].join(' ')
+end
+
+desc 'Ad-hoc sign the local legacy-profile test app'
+task :legacy_profile => :build_legacy_profile do |t|
+  sparkle_path = LEGACY_PROFILE_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_version_path = sparkle_path + 'Versions/B'
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'XPCServices/Installer.xpc'}\""
+  sh "codesign --force --sign - --preserve-metadata=entitlements \"#{sparkle_version_path + 'XPCServices/Downloader.xpc'}\""
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'Autoupdate'}\""
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'Updater.app'}\""
+  sh "codesign --force --sign - \"#{sparkle_path}\""
+  sh "codesign --force --sign - \"#{LEGACY_PROFILE_APP_PATH}\""
+  sh "codesign --verify --deep --strict --verbose=2 \"#{LEGACY_PROFILE_APP_PATH}\""
+  sh "lipo \"#{LEGACY_PROFILE_APP_PATH + 'Contents/MacOS' + APP_SHORT_NAME}\" -verify_arch arm64 x86_64"
 end
 
 desc 'Run isolated IRC message parser tests'

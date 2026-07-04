@@ -42,6 +42,30 @@ Team ID with Sparkle. Developer ID builds keep Library Validation enabled.
 Developer ID signing and notarization require credentials from an Apple
 Developer account and are not performed by this task.
 
+### Testing With a Legacy App Store Profile
+
+The normal development build uses the direct-distribution bundle identifier
+`net.limechat.LimeChat`. Older LimeChat installations may instead keep their
+configuration under `net.limechat.LimeChat-AppStore`.
+
+For local compatibility testing, build a separate app that deliberately uses
+the legacy identifier and its existing preferences:
+
+```sh
+rake legacy_profile
+```
+
+The resulting app is written to `build/LegacyProfile/LimeChat.app`. This
+special build is ad-hoc signed and unsandboxed so it can read the legacy
+preferences and `Application Support/net.limechat.LimeChat-AppStore` directory.
+It is intended only for local testing and must not be distributed.
+
+Quit LimeChat and back up
+`~/Library/Preferences/net.limechat.LimeChat-AppStore.plist` before the first
+launch. The old and new clients write the same profile. macOS may ask for
+permission when the ad-hoc signed app first accesses passwords belonging to
+the differently signed original application.
+
 The direct-distribution build embeds the Universal Sparkle 2.9.3 framework.
 The updater remains dormant until release infrastructure provides both an
 HTTPS `SUFeedURL` and its matching `SUPublicEDKey`. Generating the EdDSA key,
