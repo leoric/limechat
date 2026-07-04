@@ -42,6 +42,21 @@ Team ID with Sparkle. Developer ID builds keep Library Validation enabled.
 Developer ID signing and notarization require credentials from an Apple
 Developer account and are not performed by this task.
 
+### GitHub Beta Releases Without Developer ID
+
+Ad-hoc signed, non-notarized beta packages can be created for community
+testing:
+
+```sh
+VERSION=v2.48.0-beta.1 rake package_prerelease
+```
+
+Beta tags matching `v*-beta.*` trigger a GitHub Actions workflow that creates a
+draft pre-release for manual review. These builds show a clear Gatekeeper
+warning and must not be presented as notarized production releases. See
+[RELEASING.md](RELEASING.md) and
+[DISTRIBUTION-NOTICE.md](DISTRIBUTION-NOTICE.md).
+
 ### Testing With a Legacy App Store Profile
 
 The normal development build uses the direct-distribution bundle identifier
