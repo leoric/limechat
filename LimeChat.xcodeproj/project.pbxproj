@@ -12,6 +12,8 @@
 		780B7F222499CFB90035674F /* App.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 780B7F202499CF800035674F /* App.xcassets */; };
 		782DA86E12DB5A3800C07861 /* README in Resources */ = {isa = PBXBuildFile; fileRef = 78A8C14A11737F660044E7A1 /* README */; };
 		782DA86F12DB5A3800C07861 /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = 78A8C14E11737F660044E7A1 /* COPYING */; };
+		C0DE00030000000000000001 /* GPL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00030000000000000003 /* GPL.txt */; };
+		C0DE00030000000000000002 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00030000000000000004 /* Sparkle-LICENSE.txt */; };
 		782DA87312DB5A3800C07861 /* AppController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C311737F660044E7A1 /* AppController.m */; };
 		782DA87512DB5A3800C07861 /* MenuController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C711737F660044E7A1 /* MenuController.m */; };
 		782DA87612DB5A3800C07861 /* NickCompletinStatus.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C911737F660044E7A1 /* NickCompletinStatus.m */; };
@@ -181,6 +183,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0DE00030000000000000003 /* GPL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = GPL.txt; sourceTree = SOURCE_ROOT; };
+		C0DE00030000000000000004 /* Sparkle-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Frameworks/Sparkle-LICENSE.txt"; sourceTree = SOURCE_ROOT; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		2735CC1A17C1B5F500E0AC11 /* NSDateHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NSDateHelper.h; sourceTree = "<group>"; };
 		2735CC1C17C1B6EC00E0AC11 /* NSDateHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSDateHelper.m; sourceTree = "<group>"; };
@@ -498,6 +502,7 @@
 				783E6AD51173802100261552 /* Others */,
 				29B97317FDCFA39411CA2CEA /* Resources */,
 				29B97323FDCFA39411CA2CEA /* Frameworks */,
+				C0DE00030000000000000005 /* Licenses */,
 				19C28FACFE9D520D11CA2CBB /* Products */,
 			);
 			name = LimeChat;
@@ -545,6 +550,15 @@
 				78FA9F641085AA1400001F13 /* Sparkle.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		C0DE00030000000000000005 /* Licenses */ = {
+			isa = PBXGroup;
+			children = (
+				C0DE00030000000000000003 /* GPL.txt */,
+				C0DE00030000000000000004 /* Sparkle-LICENSE.txt */,
+			);
+			name = Licenses;
 			sourceTree = "<group>";
 		};
 		783E6AD51173802100261552 /* Others */ = {
@@ -1019,6 +1033,8 @@
 				789A65D32499631700D4C701 /* Localizable.strings in Resources */,
 				789A65AB249962A400D4C701 /* bluebadge.png in Resources */,
 				782DA86E12DB5A3800C07861 /* README in Resources */,
+				C0DE00030000000000000001 /* GPL.txt in Resources */,
+				C0DE00030000000000000002 /* Sparkle-LICENSE.txt in Resources */,
 				789A65DF2499631700D4C701 /* ListDialog.xib in Resources */,
 				789A65DB2499631700D4C701 /* WelcomeDialog.xib in Resources */,
 				789A65AF249962A400D4C701 /* redbadge@2x.png in Resources */,

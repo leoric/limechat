@@ -12,6 +12,7 @@ BUILT_APP_PATH = BUILD_PATH + APP_NAME
 RELEASE_BUILD_PATH = BUILT_APP_PATH
 README_PATH = ROOT_PATH + 'README.md'
 GPL_PATH = ROOT_PATH + 'GPL.txt'
+SPARKLE_LICENSE_PATH = ROOT_PATH + 'Frameworks/Sparkle-LICENSE.txt'
 PACKAGES_PATH = ROOT_PATH + 'Packages'
 WEB_PATH = ROOT_PATH + 'web'
 TEMPLATES_PATH = WEB_PATH + 'templates'
@@ -235,11 +236,12 @@ task :package_app do |t|
   doc_path.mkpath
   README_PATH.cptree(doc_path)
   GPL_PATH.cptree(doc_path)
+  SPARKLE_LICENSE_PATH.cptree(doc_path)
   
   rmglob(TMP_PATH + '**/.DS_Store')
   
   Dir.chdir(TMP_PATH) do
-    sh "tar jcf #{package_path} *"
+    sh 'tar', 'jcf', package_path.to_s, '.'
   end
   
   TMP_PATH.rmtree
@@ -383,21 +385,18 @@ end
 
 module Util
   def app_version
-    file = ROOT_PATH + 'Others/Normal/Info.plist'
-    file.open do |f|
-      next_line = false
-      while s = f.gets
-        if next_line
-          next_line = false
-          if s =~ /<string>(.+)<\/string>/
-            return $1
-          end
-        elsif s =~ /<key>CFBundleShortVersionString<\/key>/
-          next_line = true
-        end
-      end
+    info_plist = BUILT_APP_PATH + 'Contents/Info.plist'
+    if info_plist.file?
+      value = IO.popen(
+        ['/usr/libexec/PlistBuddy', '-c', 'Print :CFBundleShortVersionString', info_plist.to_s],
+        &:read
+      ).strip
+      return value unless value.empty?
     end
-    nil
+
+    project = (ROOT_PATH + "#{APP_SHORT_NAME}.xcodeproj/project.pbxproj").read
+    match = project.match(/MARKETING_VERSION = ([^;]+);/)
+    match && match[1]
   end
   
   def rmglob(path)

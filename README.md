@@ -6,13 +6,33 @@ LimeChat is an IRC client for Mac OS X.
 * Rich keyboard shortcuts for your comfortable operations.
 * Fast and stable.
 
+## About This Fork
+
+This is an unofficial modernization fork of
+[psychs/limechat](https://github.com/psychs/limechat). It is maintained
+independently and is not an official LimeChat release.
+
+The current work keeps the original interface and behavior while updating the
+application for current 64-bit macOS systems. Major changes include:
+
+* Universal Apple silicon and Intel builds targeting macOS 11 or newer.
+* A WKWebView-based chat log and modern macOS notifications.
+* Network.framework transports for direct IRC, TLS, DCC listeners, and SOCKS5.
+* IRCv3 capability negotiation with server-time support.
+* Optional per-channel scrollback restored across launches.
+* Optional image uploads to ImgBB from the clipboard or drag and drop.
+* Sparkle 2.9.3 integration, ready for future signed update infrastructure.
+
 ## Building
 
-LimeChat requires Xcode 12.2 or newer and targets macOS 11 or newer.
-The release build is a Universal Binary for Apple silicon and Intel Macs.
+LimeChat requires Xcode 16 or newer and targets macOS 11 or newer. The release
+build is a Universal Binary for Apple silicon and Intel Macs. The current local
+verification uses Xcode 26.6; the GitHub Actions workflow uses a macOS 15
+runner.
 
 ```sh
 rake verify
+rake test
 ```
 
 For local launch testing, `rake sign_ad_hoc` applies an ad-hoc signature with
@@ -28,10 +48,28 @@ HTTPS `SUFeedURL` and its matching `SUPublicEDKey`. Generating the EdDSA key,
 publishing the appcast, and release signing are intentionally deferred to
 phase three.
 
-## Author
+## Privacy and Known Limitations
+
+* Restored channel history is optional and stored locally below
+  `~/Library/Application Support/LimeChat/History`. It can be disabled or
+  cleared in Preferences. A restored channel remains read-only until the
+  client has successfully joined it again.
+* Image uploads send the selected image to the configured third-party ImgBB
+  service after confirmation. The API key is stored in the macOS Keychain.
+  LimeChat inserts the returned URL into the input field but does not send it.
+* SOCKS4 is no longer supported. SOCKS5 proxy connections require macOS 14 or
+  newer; direct IRC and TLS connections retain the macOS 11 deployment target.
+* Traditional DCC transfers expose or connect to peer network addresses and
+  may require firewall or router configuration. They are not relayed through
+  LimeChat infrastructure.
+
+Please report security issues as described in [SECURITY.md](SECURITY.md).
+
+## Authors and Maintenance
 
 * Satoshi Nakagawa http://github.com/psychs
 * ##limechat on chat.freenode.net
+* Modernization fork: Thorsten Spaeth <github@conserata.com>
 
 ## Thanks To
 
@@ -62,4 +100,9 @@ phase three.
 ## License
 
 LimeChat is copyrighted free software by Satoshi Nakagawa (psychs AT limechat DOT net).
-You can redistribute it and/or modify it under the terms of [the GPL version 2](https://github.com/psychs/limechat/blob/master/GPL.txt).
+You can redistribute it and/or modify it under the terms of
+[the GNU General Public License version 2](GPL.txt).
+
+Third-party components retain their own notices. The Sparkle notices are
+available in [Frameworks/Sparkle-LICENSE.txt](Frameworks/Sparkle-LICENSE.txt);
+the remaining notices are kept with their respective source or resource files.
