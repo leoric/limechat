@@ -212,7 +212,7 @@ struct _syck_str {
 
 struct _syck_level {
     /* Indent */
-    int spaces;
+    ptrdiff_t spaces;
     /* Counts nodes emitted at this level, useful for parsing 
      * keys and pairs in bytecode */
     int ncount;
@@ -349,10 +349,10 @@ SyckNode *syck_hdlr_add_anchor( SyckParser *, char *, SyckNode * );
 void syck_hdlr_remove_anchor( SyckParser *, char * );
 SyckNode *syck_hdlr_get_anchor( SyckParser *, char * );
 void syck_add_transfer( char *, SyckNode *, int );
-char *syck_xprivate( char *, int );
-char *syck_taguri( const char *, const char *, int );
+char *syck_xprivate( char *, size_t );
+char *syck_taguri( const char *, const char *, size_t );
 int syck_tagcmp( const char *, const char * );
-int syck_add_sym( SyckParser *, char * );
+SYMID syck_add_sym( SyckParser *, char * );
 int syck_lookup_sym( SyckParser *, SYMID, char ** );
 int syck_try_implicit( SyckNode * );
 char *syck_type_id_to_uri( char * );
@@ -392,9 +392,9 @@ void syck_emit_indent( SyckEmitter * );
 SyckLevel *syck_emitter_current_level( SyckEmitter * );
 SyckLevel *syck_emitter_parent_level( SyckEmitter * );
 void syck_emitter_pop_level( SyckEmitter * );
-void syck_emitter_add_level( SyckEmitter *, int, enum syck_level_status );
+void syck_emitter_add_level( SyckEmitter *, ptrdiff_t, enum syck_level_status );
 void syck_emitter_reset_levels( SyckEmitter * );
-SyckParser *syck_new_parser();
+SyckParser *syck_new_parser(void);
 void syck_free_parser( SyckParser * );
 void syck_parser_set_root_on_error( SyckParser *, SYMID );
 void syck_parser_implicit_typing( SyckParser *, int );
@@ -407,7 +407,7 @@ void syck_parser_file( SyckParser *, FILE *, SyckIoFileRead );
 void syck_parser_str( SyckParser *, const char *, long, SyckIoStrRead );
 void syck_parser_str_auto( SyckParser *, const char *, SyckIoStrRead );
 SyckLevel *syck_parser_current_level( SyckParser * );
-void syck_parser_add_level( SyckParser *, int, enum syck_level_status );
+void syck_parser_add_level( SyckParser *, ptrdiff_t, enum syck_level_status );
 void syck_parser_pop_level( SyckParser * );
 void free_any_io( SyckParser * );
 long syck_parser_read( SyckParser * );
@@ -420,9 +420,9 @@ char *syck_yaml2byte( const char * );
 /*
  * Allocation prototypes
  */
-SyckNode *syck_alloc_map();
-SyckNode *syck_alloc_seq();
-SyckNode *syck_alloc_str();
+SyckNode *syck_alloc_map(void);
+SyckNode *syck_alloc_seq(void);
+SyckNode *syck_alloc_str(void);
 void syck_free_node( SyckNode * );
 void syck_free_members( SyckNode * );
 SyckNode *syck_new_str( const char *, enum scalar_style );

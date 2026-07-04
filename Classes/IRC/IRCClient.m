@@ -25,6 +25,7 @@
 #define NICKSERV_INTERVAL   5
 
 #define CTCP_MIN_INTERVAL   5
+#define CAP_NEGOTIATION_TIMEOUT  15
 
 @interface IRCClient () <HostResolverDelegate>
 @end
@@ -44,6 +45,12 @@
 
     NSString* _serverHostname;
     BOOL _isRegisteredWithSASL;
+    BOOL _capNegotiating;
+    BOOL _capLegacyFallbackAttempted;
+    BOOL _saslInProgress;
+    NSMutableDictionary* _availableCapabilities;
+    NSMutableSet* _enabledCapabilities;
+    NSMutableSet* _pendingCapabilities;
     BOOL _registeringToNickServ;
     BOOL _inWhois;
     BOOL _inList;
@@ -64,6 +71,7 @@
     Timer* _retryTimer;
     Timer* _autoJoinTimer;
     Timer* _commandQueueTimer;
+    Timer* _capTimer;
     NSMutableArray* _commandQueue;
 
     NSMutableArray* _whoisDialogs;
@@ -80,6 +88,9 @@
         _myMode = [IRCUserMode new];
         _whoisDialogs =
         [NSMutableArray new];
+        _availableCapabilities = [NSMutableDictionary new];
+        _enabledCapabilities = [NSMutableSet new];
+        _pendingCapabilities = [NSMutableSet new];
 
         _nameResolver = [HostResolver new];
         _nameResolver.delegate = self;
@@ -114,6 +125,11 @@
         _commandQueueTimer.reqeat = NO;
         _commandQueueTimer.selector = @selector(onCommandQueueTimer:);
 
+        _capTimer = [Timer new];
+        _capTimer.delegate = self;
+        _capTimer.reqeat = NO;
+        _capTimer.selector = @selector(onCapabilityNegotiationTimer:);
+
         _commandQueue = [NSMutableArray new];
 
     }
@@ -130,6 +146,7 @@
     [_retryTimer stop];
     [_autoJoinTimer stop];
     [_commandQueueTimer stop];
+    [_capTimer stop];
 }
 
 #pragma mark - Init
@@ -562,21 +579,24 @@
 - (void)joinChannel:(IRCChannel*)channel
 {
     if (!_isLoggedIn) return;
-    if (channel.isActive) return;
+    if (channel.isActive || channel.isJoining) return;
 
     NSString* password = channel.config.password;
     if (!password.length) password = nil;
 
+    channel.isJoining = YES;
     [self send:JOIN, channel.name, password, nil];
 }
 
 - (void)joinChannel:(IRCChannel*)channel password:(NSString*)password
 {
     if (!_isLoggedIn) return;
+    if (channel.isJoining) return;
 
     if (!password.length) password = channel.config.password;
     if (!password.length) password = nil;
 
+    channel.isJoining = YES;
     [self send:JOIN, channel.name, password, nil];
 }
 
@@ -686,6 +706,7 @@
     NSMutableString* pass = [NSMutableString string];
 
     for (IRCChannel* c in chans) {
+        c.isJoining = YES;
         NSMutableString* prevTarget = [target mutableCopy];
         NSMutableString* prevPass = [pass mutableCopy];
 
@@ -831,6 +852,21 @@
             }
             else {
                 // text
+                if (channel.isChannel && !channel.isActive) {
+                    if (!_isLoggedIn) return NO;
+
+                    if (!channel.isJoining) {
+                        [self joinChannel:channel];
+                        [self printSystem:channel
+                                    text:@"Joining the channel before sending. Press Return again after the JOIN completes."];
+                    }
+                    else {
+                        [self printSystem:channel
+                                    text:@"Waiting for the channel JOIN to complete before sending."];
+                    }
+                    return NO;
+                }
+
                 if ([s hasPrefix:@"/"]) {
                     s = [s substringFromIndex:1];
                 }
@@ -909,6 +945,7 @@
 - (void)sendText:(NSString*)str command:(NSString*)command channel:(IRCChannel*)channel
 {
     if (!str.length) return;
+    if (channel.isChannel && !channel.isActive) return;
 
     LogLineType type;
     if ([command isEqualToString:NOTICE]) {
@@ -1536,6 +1573,14 @@
     else if ([cmd isEqualToString:JOIN] || [cmd isEqualToString:INVITE]) {
         if (!s.length && !cutColon) {
             s = nil;
+        }
+        if ([cmd isEqualToString:JOIN]) {
+            for (NSString* channelName in [targetChannelName componentsSeparatedByString:@","]) {
+                IRCChannel* channel = [self findChannel:channelName];
+                if (channel && !channel.isActive) {
+                    channel.isJoining = YES;
+                }
+            }
         }
         [self send:cmd, targetChannelName, s, nil];
     }
@@ -2642,6 +2687,10 @@
         }
         [c activate];
         [self reloadTree];
+        // AppKit does not expand an outline item while it has no children.
+        // The client is expanded during login before JOIN replies create the
+        // channel objects, so expand it again after reloading the new child.
+        [_world expandClient:self];
         [self printSystem:c text:@"You have joined the channel" timestamp:m.timestamp];
 
         if (!_joinMyAddress) {
@@ -2709,7 +2758,9 @@
     if (c) {
         if ([nick isEqualNoCase:_myNick]) {
             myself = YES;
+            BOOL rejoining = c.isJoining;
             [c deactivate];
+            c.isJoining = rejoining;
             [self reloadTree];
         }
         [c removeMember:nick];
@@ -2992,16 +3043,168 @@
 
 - (void)receiveCap:(IRCMessage*)m
 {
-    if (_isLoggedIn) return;
-
     NSString* command = [m paramAt:1];
-    NSString* params = [[m paramAt:2] trim];
+    BOOL continuation = [[m paramAt:2] isEqualToString:@"*"];
+    NSString* params = [[m paramAt:(continuation ? 3 : 2)] trim];
 
-    if ([command isEqualNoCase:@"ack"]) {
-        if ([params isEqualNoCase:@"sasl"]) {
-            [self send:AUTHENTICATE, @"PLAIN", nil];
+    if ([command isEqualNoCase:@"ls"] || [command isEqualNoCase:@"new"]) {
+        [self addAvailableCapabilities:params];
+
+        if ([command isEqualNoCase:@"ls"] && !continuation) {
+            [self requestInitialCapabilities];
+        }
+        else if ([command isEqualNoCase:@"new"] && _isLoggedIn) {
+            [self requestNewlyAvailableCapabilities];
         }
     }
+    else if ([command isEqualNoCase:@"ack"]) {
+        for (NSString* token in [params componentsSeparatedByString:@" "]) {
+            if (!token.length) continue;
+
+            BOOL removing = [token hasPrefix:@"-"];
+            NSString* capability = removing ? [token substringFromIndex:1] : token;
+            capability = [[capability componentsSeparatedByString:@"="] objectAtIndex:0];
+            capability = [capability lowercaseString];
+
+            [_pendingCapabilities removeObject:capability];
+            if (removing) {
+                [_enabledCapabilities removeObject:capability];
+            }
+            else {
+                [_enabledCapabilities addObject:capability];
+            }
+        }
+
+        if ([_enabledCapabilities containsObject:@"sasl"] &&
+            !_isRegisteredWithSASL &&
+            !_saslInProgress) {
+            _saslInProgress = YES;
+            [self send:AUTHENTICATE, @"PLAIN", nil];
+        }
+        else if (_capNegotiating && !_pendingCapabilities.count && !_saslInProgress) {
+            [self endCapabilityNegotiation];
+        }
+    }
+    else if ([command isEqualNoCase:@"nak"]) {
+        [_pendingCapabilities removeAllObjects];
+        if (_capNegotiating && !_saslInProgress) {
+            [self endCapabilityNegotiation];
+        }
+    }
+    else if ([command isEqualNoCase:@"del"]) {
+        for (NSString* token in [params componentsSeparatedByString:@" "]) {
+            NSString* capability = [[[token componentsSeparatedByString:@"="] objectAtIndex:0] lowercaseString];
+            if (capability.length) {
+                [_availableCapabilities removeObjectForKey:capability];
+                [_enabledCapabilities removeObject:capability];
+            }
+        }
+    }
+}
+
+- (void)addAvailableCapabilities:(NSString*)capabilityList
+{
+    for (NSString* token in [capabilityList componentsSeparatedByString:@" "]) {
+        if (!token.length) continue;
+
+        NSRange separator = [token rangeOfString:@"="];
+        NSString* name = separator.location == NSNotFound ? token : [token substringToIndex:separator.location];
+        NSString* value = separator.location == NSNotFound ? @"" : [token substringFromIndex:NSMaxRange(separator)];
+        if ([name hasPrefix:@"-"]) name = [name substringFromIndex:1];
+        if (name.length) {
+            [_availableCapabilities setObject:value forKey:[name lowercaseString]];
+        }
+    }
+}
+
+- (BOOL)serverOffersSASLPlain
+{
+    NSString* mechanisms = [_availableCapabilities objectForKey:@"sasl"];
+    if (!mechanisms) return NO;
+    if (!mechanisms.length) return YES;
+
+    for (NSString* mechanism in [mechanisms componentsSeparatedByString:@","]) {
+        if ([mechanism isEqualNoCase:@"plain"]) return YES;
+    }
+    return NO;
+}
+
+- (NSArray*)desiredInitialCapabilities
+{
+    NSMutableArray* result = [NSMutableArray array];
+
+    if ([_availableCapabilities objectForKey:@"server-time"]) {
+        [result addObject:@"server-time"];
+    }
+    else if ([_availableCapabilities objectForKey:@"znc.in/server-time-iso"]) {
+        [result addObject:@"znc.in/server-time-iso"];
+    }
+    else if ([_availableCapabilities objectForKey:@"znc.in/server-time"]) {
+        [result addObject:@"znc.in/server-time"];
+    }
+
+    if (!_isLoggedIn &&
+        _config.useSASL &&
+        _config.nick.length &&
+        _config.nickPassword.length &&
+        [self serverOffersSASLPlain]) {
+        [result addObject:@"sasl"];
+    }
+
+    return result;
+}
+
+- (void)requestCapabilities:(NSArray*)capabilities
+{
+    NSMutableArray* request = [NSMutableArray array];
+    for (NSString* capability in capabilities) {
+        if (![_enabledCapabilities containsObject:capability] &&
+            ![_pendingCapabilities containsObject:capability]) {
+            [request addObject:capability];
+            [_pendingCapabilities addObject:capability];
+        }
+    }
+
+    if (request.count) {
+        [self send:CAP, @"REQ", [request componentsJoinedByString:@" "], nil];
+    }
+}
+
+- (void)requestInitialCapabilities
+{
+    NSArray* desired = [self desiredInitialCapabilities];
+    [self requestCapabilities:desired];
+    if (!_pendingCapabilities.count) {
+        [self endCapabilityNegotiation];
+    }
+}
+
+- (void)requestNewlyAvailableCapabilities
+{
+    NSMutableArray* desired = [NSMutableArray array];
+    if ([_availableCapabilities objectForKey:@"server-time"] &&
+        ![_enabledCapabilities containsObject:@"server-time"]) {
+        [desired addObject:@"server-time"];
+    }
+    [self requestCapabilities:desired];
+}
+
+- (void)endCapabilityNegotiation
+{
+    if (!_capNegotiating) return;
+    [_capTimer stop];
+    _capNegotiating = NO;
+    [self send:CAP, @"END", nil];
+}
+
+- (void)onCapabilityNegotiationTimer:(id)sender
+{
+    if (!_capNegotiating || _isLoggedIn) return;
+
+    [_pendingCapabilities removeAllObjects];
+    _saslInProgress = NO;
+    [self printSystemBoth:nil text:@"IRCv3 capability negotiation timed out; continuing without optional capabilities."];
+    [self endCapabilityNegotiation];
 }
 
 - (void)receiveAuthenticate:(IRCMessage*)m
@@ -3017,9 +3220,16 @@
         if (!pass.length) pass = @"";
 
         NSString* base = [NSString stringWithFormat:@"%@\0%@\0%@", user, user, pass];
-        NSData* data = [base dataUsingEncoding:_encoding];
+        NSData* data = [base dataUsingEncoding:NSUTF8StringEncoding];
         NSString* authStr = [GTMBase64 stringByEncodingData:data];
-        [self send:AUTHENTICATE, authStr, nil];
+        const NSUInteger chunkSize = 400;
+        for (NSUInteger offset = 0; offset < authStr.length; offset += chunkSize) {
+            NSUInteger length = MIN(chunkSize, authStr.length - offset);
+            [self send:AUTHENTICATE, [authStr substringWithRange:NSMakeRange(offset, length)], nil];
+        }
+        if (authStr.length % chunkSize == 0) {
+            [self send:AUTHENTICATE, @"+", nil];
+        }
     }
 }
 
@@ -3028,6 +3238,8 @@
     if (_isLoggedIn) return;
 
     _isLoggedIn = YES;
+    [_capTimer stop];
+    _capNegotiating = NO;
     _conn.loggedIn = YES;
     _tryingNickNumber = -1;
 
@@ -3083,6 +3295,14 @@
     [self updateClientTitle];
     [self reloadTree];
 
+    // Optional capabilities do not need to hold up registration.  Discover
+    // server-time only after login unless SASL required pre-registration CAP.
+    if (![_enabledCapabilities containsObject:@"server-time"] &&
+        ![_enabledCapabilities containsObject:@"znc.in/server-time-iso"] &&
+        ![_enabledCapabilities containsObject:@"znc.in/server-time"]) {
+        [self send:CAP, @"LS", @"302", nil];
+    }
+
     if (!_registeringToNickServ) {
         [self performAutoJoin];
     }
@@ -3091,7 +3311,26 @@
 - (void)receiveNumericReply:(IRCMessage*)m
 {
     int n = m.numericReply;
-    if (400 <= n && n < 600 && n != 403 && n != 422) {
+
+    if (n == 410 && _capNegotiating) { // ERR_INVALIDCAPCMD
+        if (!_capLegacyFallbackAttempted) {
+            _capLegacyFallbackAttempted = YES;
+            [_availableCapabilities removeAllObjects];
+            [_pendingCapabilities removeAllObjects];
+            [self send:CAP, @"LS", nil];
+        }
+        else {
+            [self endCapabilityNegotiation];
+        }
+        return;
+    }
+
+    if (n == 421 && _capNegotiating && [[m paramAt:1] isEqualNoCase:CAP]) { // ERR_UNKNOWNCOMMAND
+        [_capTimer stop];
+        _capNegotiating = NO;
+    }
+
+    if (400 <= n && n < 600 && n != 422) {
         [self receiveErrorNumericReply:m];
         return;
     }
@@ -3503,14 +3742,20 @@
             break;
         }
         case 903:	// SASL authentication successful
+            _saslInProgress = NO;
             [self printReply:m];
-            [self send:CAP, @"END", nil];
+            [self endCapabilityNegotiation];
             break;
+        case 902:	// SASL nick locked
         case 904:	// SASL authentication failed
-            [self printReply:m];
-            [self send:CAP, @"END", nil];
-            break;
+        case 905:	// SASL message too long
         case 906:	// SASL authentication aborted
+        case 907:	// SASL already authenticated
+            _saslInProgress = NO;
+            [self printReply:m];
+            [self endCapabilityNegotiation];
+            break;
+        case 908:	// SASL mechanisms
             [self printReply:m];
             break;
         default:
@@ -3524,6 +3769,21 @@
     int n = m.numericReply;
 
     switch (n) {
+        case 403:	// ERR_NOSUCHCHANNEL
+        case 405:	// ERR_TOOMANYCHANNELS
+        case 437:	// ERR_UNAVAILRESOURCE
+        case 471:	// ERR_CHANNELISFULL
+        case 473:	// ERR_INVITEONLYCHAN
+        case 474:	// ERR_BANNEDFROMCHAN
+        case 475:	// ERR_BADCHANNELKEY
+        case 476:	// ERR_BADCHANMASK
+        case 477:	// ERR_NEEDREGGEDNICK
+        case 489:	// ERR_SECUREONLYCHAN
+        {
+            IRCChannel* channel = [self findChannel:[m paramAt:1]];
+            channel.isJoining = NO;
+            break;
+        }
         case 401:	// ERR_NOSUCHNICK
         {
             NSString* nick = [m paramAt:1];
@@ -3610,6 +3870,7 @@
     [self stopPongTimer];
     [self stopQuitTimer];
     [self stopRetryTimer];
+    [_capTimer stop];
 
     if (_reconnectEnabled) {
         [self startReconnectTimer];
@@ -3630,6 +3891,7 @@
     _identifyCTCP = NO;
 
     for (IRCChannel* c in _channels) {
+        c.isJoining = NO;
         if (c.isActive) {
             [c deactivate];
             [self printSystem:c text:@"Disconnected"];
@@ -3657,6 +3919,12 @@
     _isConnected = _reconnectEnabled = YES;
     _encoding = _config.encoding;
     _isRegisteredWithSASL = NO;
+    _capNegotiating = YES;
+    _capLegacyFallbackAttempted = NO;
+    _saslInProgress = NO;
+    [_availableCapabilities removeAllObjects];
+    [_enabledCapabilities removeAllObjects];
+    [_pendingCapabilities removeAllObjects];
 
     if (!_inputNick.length) {
         _inputNick = _config.nick;
@@ -3673,21 +3941,20 @@
     if (!user.length) user = _config.nick;
     if (!realName.length) realName = _config.nick;
 
-    if (_config.useSASL) {
-        // If you send REQ to some servers (hyperion or etc) before PASS, the server refuses connection.
-        // To avoid this, do not send REQ if SASL setting is off.
-        [self send:CAP, @"REQ", @"znc.in/server-time", nil];
-        [self send:CAP, @"REQ", @"znc.in/server-time-iso", nil];
-
-        if (_config.nick.length && _config.nickPassword.length) {
-            [self send:CAP, @"REQ", @"sasl", nil];
-        }
-    }
+    BOOL needsPreRegistrationCapabilities =
+        _config.useSASL &&
+        _config.nick.length &&
+        _config.nickPassword.length;
 
     if (_config.password.length) {
         [self send:PASS, _config.password, nil];
     }
 
+    _capNegotiating = needsPreRegistrationCapabilities;
+    if (needsPreRegistrationCapabilities) {
+        [self send:CAP, @"LS", @"302", nil];
+        [_capTimer start:CAP_NEGOTIATION_TIMEOUT];
+    }
     [self send:NICK, _sentNick, nil];
     [self send:USER, user, [NSString stringWithFormat:@"%d", modeParam], @"*", realName, nil];
 

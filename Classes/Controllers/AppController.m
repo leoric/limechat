@@ -2,7 +2,6 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "AppController.h"
-#import <Carbon/Carbon.h>
 #import "Preferences.h"
 #import "IRC.h"
 #import "IRCTreeItem.h"
@@ -11,6 +10,7 @@
 #import "ViewTheme.h"
 #import "MemberListViewCell.h"
 #import "ImageDownloadManager.h"
+#import "ImageUploadClient.h"
 #import "NSPasteboardHelper.h"
 #import "NSStringHelper.h"
 #import "NSDictionaryHelper.h"
@@ -32,6 +32,8 @@
     ViewTheme* _viewTheme;
     InputHistory* _inputHistory;
     NickCompletinStatus* _completionStatus;
+    NSURLSessionUploadTask* _imageUploadTask;
+    NSAlert* _imageUploadProgressAlert;
 
     BOOL _threeColumns;
     BOOL _terminating;
@@ -71,7 +73,9 @@
 
     _fieldEditor = [[FieldEditorTextView alloc] initWithFrame:NSZeroRect];
     [_fieldEditor setFieldEditor:YES];
+    _fieldEditor.textContainerInset = NSMakeSize(0, 2);
     _fieldEditor.pasteDelegate = self;
+    _text.dropDelegate = self;
 
     [_fieldEditor setContinuousSpellCheckingEnabled:[Preferences spellCheckEnabled]];
     [_fieldEditor setGrammarCheckingEnabled:[Preferences grammarCheckEnabled]];
@@ -182,12 +186,12 @@
         [_world updateIcon];
     }
 
-    [_tree setNeedsDisplay];
+    _tree.needsDisplay = YES;
 }
 
 - (void)applicationDidResignActive:(NSNotification *)note
 {
-    [_tree setNeedsDisplay];
+    _tree.needsDisplay = YES;
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication*)sender hasVisibleWindows:(BOOL)flag
@@ -345,9 +349,214 @@
 
 #pragma mark - FieldEditorTextView Delegate
 
+- (NSString*)mimeTypeForImageFileExtension:(NSString*)extension
+{
+    NSDictionary* types = @{
+        @"png": @"image/png",
+        @"jpg": @"image/jpeg",
+        @"jpeg": @"image/jpeg",
+        @"gif": @"image/gif",
+        @"webp": @"image/webp",
+        @"bmp": @"image/bmp",
+        @"tif": @"image/tiff",
+        @"tiff": @"image/tiff",
+        @"heic": @"image/heic",
+        @"heif": @"image/heif"
+    };
+    return [types objectForKey:extension.lowercaseString];
+}
+
+- (NSURL*)imageFileURLFromPasteboard:(NSPasteboard*)pasteboard
+{
+    NSDictionary* options = @{NSPasteboardURLReadingFileURLsOnlyKey: @YES};
+    NSArray* urls = [pasteboard readObjectsForClasses:@[[NSURL class]] options:options];
+    for (NSURL* url in urls) {
+        if ([self mimeTypeForImageFileExtension:url.pathExtension].length) {
+            return url;
+        }
+    }
+    return nil;
+}
+
+- (BOOL)pasteboardContainsUploadableImage:(NSPasteboard*)pasteboard
+{
+    if ([pasteboard availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]]) {
+        return YES;
+    }
+    return [self imageFileURLFromPasteboard:pasteboard] != nil;
+}
+
+- (BOOL)canUploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    return [self pasteboardContainsUploadableImage:pasteboard];
+}
+
+- (NSData*)imageDataFromPasteboard:(NSPasteboard*)pasteboard
+                          fileName:(NSString**)fileName
+                          mimeType:(NSString**)mimeType
+{
+    NSURL* imageURL = [self imageFileURLFromPasteboard:pasteboard];
+    if (imageURL) {
+        NSNumber* fileSize = nil;
+        [imageURL getResourceValue:&fileSize forKey:NSURLFileSizeKey error:NULL];
+        if (fileSize.unsignedLongLongValue > 32 * 1024 * 1024) return nil;
+
+        NSData* fileData = [NSData dataWithContentsOfURL:imageURL
+                                                options:NSDataReadingMappedIfSafe
+                                                  error:NULL];
+        if (fileData.length && [[NSImage alloc] initWithData:fileData]) {
+            if (fileName) *fileName = imageURL.lastPathComponent;
+            if (mimeType) *mimeType = [self mimeTypeForImageFileExtension:imageURL.pathExtension];
+            return fileData;
+        }
+        return nil;
+    }
+
+    NSData* pngData = [pasteboard dataForType:NSPasteboardTypePNG];
+    if (pngData.length) {
+        if (fileName) {
+            NSDateFormatter* formatter = [NSDateFormatter new];
+            formatter.dateFormat = @"yyyyMMdd-HHmmss";
+            *fileName = [NSString stringWithFormat:@"limechat-%@.png",
+                [formatter stringFromDate:[NSDate date]]];
+        }
+        if (mimeType) *mimeType = @"image/png";
+        return pngData;
+    }
+
+    NSImage* image = [[NSImage alloc] initWithPasteboard:pasteboard];
+    NSData* tiffData = image.TIFFRepresentation;
+    if (!tiffData.length) return nil;
+
+    NSBitmapImageRep* bitmap = [NSBitmapImageRep imageRepWithData:tiffData];
+    NSData* convertedData = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    if (convertedData.length && fileName) {
+        NSDateFormatter* formatter = [NSDateFormatter new];
+        formatter.dateFormat = @"yyyyMMdd-HHmmss";
+        *fileName = [NSString stringWithFormat:@"limechat-%@.png",
+            [formatter stringFromDate:[NSDate date]]];
+    }
+    if (convertedData.length && mimeType) *mimeType = @"image/png";
+    return convertedData;
+}
+
+- (void)showImageUploadError:(NSString*)message
+{
+    NSAlert* alert = [NSAlert new];
+    alert.alertStyle = NSAlertStyleWarning;
+    alert.messageText = @"Image upload failed";
+    alert.informativeText = message ?: @"Unknown error";
+    [alert beginSheetModalForWindow:_window completionHandler:nil];
+}
+
+- (void)uploadImageData:(NSData*)data fileName:(NSString*)fileName mimeType:(NSString*)mimeType
+{
+    NSString* apiKey = [Preferences imageUploadAPIKey];
+    if ([Preferences imageUploadProvider] != IMAGE_UPLOAD_IMGBB || !apiKey.length) {
+        NSAlert* alert = [NSAlert new];
+        alert.messageText = @"Image upload is not configured";
+        alert.informativeText = @"Configure ImgBB in Preferences → Advanced → Image Upload.";
+        [alert addButtonWithTitle:@"Open Preferences"];
+        [alert addButtonWithTitle:@"Cancel"];
+        [alert beginSheetModalForWindow:_window completionHandler:^(NSModalResponse returnCode) {
+            if (returnCode == NSAlertFirstButtonReturn) {
+                [self->_menu onPreferences:nil];
+            }
+        }];
+        return;
+    }
+
+    NSAlert* confirmation = [NSAlert new];
+    confirmation.messageText = @"Upload image to ImgBB?";
+    confirmation.informativeText = [NSString stringWithFormat:
+        @"The image (%@) will be uploaded to a third-party service. LimeChat will insert the resulting URL but will not send it.",
+        [NSByteCountFormatter stringFromByteCount:data.length countStyle:NSByteCountFormatterCountStyleFile]];
+    [confirmation addButtonWithTitle:@"Upload"];
+    [confirmation addButtonWithTitle:@"Cancel"];
+    [confirmation beginSheetModalForWindow:_window completionHandler:^(NSModalResponse returnCode) {
+        if (returnCode != NSAlertFirstButtonReturn) return;
+        if (self->_imageUploadTask) {
+            [self showImageUploadError:@"Another image upload is already in progress."];
+            return;
+        }
+
+        NSAlert* progress = [NSAlert new];
+        progress.messageText = @"Uploading image…";
+        progress.informativeText = @"The URL will be inserted at the current cursor position.";
+        [progress addButtonWithTitle:@"Cancel"];
+
+        NSProgressIndicator* indicator = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, 0, 300, 18)];
+        indicator.style = NSProgressIndicatorStyleBar;
+        indicator.indeterminate = YES;
+        [indicator startAnimation:nil];
+        progress.accessoryView = indicator;
+        self->_imageUploadProgressAlert = progress;
+
+        [progress beginSheetModalForWindow:self->_window completionHandler:^(NSModalResponse progressCode) {
+            if (progressCode == NSAlertFirstButtonReturn) {
+                [self->_imageUploadTask cancel];
+            }
+        }];
+
+        self->_imageUploadTask = [ImageUploadClient uploadImgBBImageData:data
+                                                               fileName:fileName
+                                                               mimeType:mimeType
+                                                                 apiKey:apiKey
+                                                             completion:^(NSURL* url, NSError* error) {
+            NSAlert* activeProgress = self->_imageUploadProgressAlert;
+            self->_imageUploadProgressAlert = nil;
+            self->_imageUploadTask = nil;
+            if (activeProgress.window.sheetParent) {
+                [activeProgress.window.sheetParent endSheet:activeProgress.window returnCode:NSModalResponseOK];
+            }
+
+            if (error) {
+                if (error.code != NSURLErrorCancelled) {
+                    [self showImageUploadError:error.localizedDescription];
+                }
+                return;
+            }
+
+            [self->_world focusInputText];
+            [self->_fieldEditor insertText:url.absoluteString
+                          replacementRange:self->_fieldEditor.selectedRange];
+        }];
+    }];
+}
+
+- (BOOL)inputTextField:(InputTextField*)sender canUploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    return [self pasteboardContainsUploadableImage:pasteboard];
+}
+
+- (BOOL)inputTextField:(InputTextField*)sender uploadImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    return [self pasteImageFromPasteboard:pasteboard];
+}
+
+- (BOOL)pasteImageFromPasteboard:(NSPasteboard*)pasteboard
+{
+    if (![self pasteboardContainsUploadableImage:pasteboard]) return NO;
+
+    NSString* fileName = nil;
+    NSString* mimeType = nil;
+    NSData* imageData = [self imageDataFromPasteboard:pasteboard
+                                            fileName:&fileName
+                                            mimeType:&mimeType];
+    if (!imageData.length) {
+        [self showImageUploadError:@"The image could not be read or exceeds 32 MB."];
+        return YES;
+    }
+    [self uploadImageData:imageData fileName:fileName mimeType:mimeType];
+    return YES;
+}
+
 - (BOOL)fieldEditorTextViewPaste:(id)sender;
 {
-    NSString* s = [[NSPasteboard generalPasteboard] stringContent];
+    NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
+    if ([self pasteImageFromPasteboard:pasteboard]) return YES;
+
+    NSString* s = [pasteboard stringContent];
     if (!s.length) return NO;
 
     IRCClient* client = _world.selectedClient;
@@ -526,14 +735,14 @@
     NSString* pre = [s substringToIndex:selectedRange.location];
     NSString* sel = [s substringWithRange:selectedRange];
 
-    for (int i=pre.length-1; i>=0; --i) {
+    for (NSInteger i=(NSInteger)pre.length-1; i>=0; --i) {
         UniChar c = [pre characterAtIndex:i];
         if (c != ' ') {
             ;
         }
         else {
             ++i;
-            if (i == pre.length) return;
+            if ((NSUInteger)i == pre.length) return;
             head = NO;
             pre = [pre substringFromIndex:i];
             break;
@@ -563,8 +772,8 @@
 
     NSString* current = [pre stringByAppendingString:sel];
 
-    int len = current.length;
-    for (int i=0; i<len; ++i) {
+    NSUInteger len = current.length;
+    for (NSUInteger i=0; i<len; ++i) {
         UniChar c = [current characterAtIndex:i];
         if (c != ' ' && c != ':') {
             ;
@@ -777,10 +986,10 @@ typedef enum {
     if (dir == MOVE_UP || dir == MOVE_DOWN) {
         id sel = _world.selected;
         if (!sel) return;
-        int n = [_tree rowForItem:sel];
+        NSInteger n = [_tree rowForItem:sel];
         if (n < 0) return;
-        int start = n;
-        int count = [_tree numberOfRows];
+        NSInteger start = n;
+        NSInteger count = [_tree numberOfRows];
         if (count <= 1) return;
         while (1) {
             if (dir == MOVE_UP) {
@@ -820,9 +1029,9 @@ typedef enum {
         if (!client) return;
         NSUInteger pos = [_world.clients indexOfObjectIdenticalTo:client];
         if (pos == NSNotFound) return;
-        int n = pos;
-        int start = n;
-        int count = _world.clients.count;
+        NSInteger n = (NSInteger)pos;
+        NSInteger start = n;
+        NSInteger count = (NSInteger)_world.clients.count;
         if (count <= 1) return;
         while (1) {
             if (dir == MOVE_LEFT) {

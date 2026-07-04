@@ -27,7 +27,8 @@
     // calculate height of the text field
     NSRect f = [text frame];
     f.size.height = 1e+37;
-    f.size.height = ceil([[text cell] cellSizeForBounds:f].height) + 2;
+    // Leave enough room below the vertically inset editor for font descenders.
+    f.size.height = ceil([[text cell] cellSizeForBounds:f].height) + 4;
     [text setFrameSize:f.size];
 
     // apply the current font to text

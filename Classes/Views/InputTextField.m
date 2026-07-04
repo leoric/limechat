@@ -6,37 +6,49 @@
 
 @implementation InputTextField
 
-- (void)drawRect:(NSRect)dirtyRect
-{
-    [super drawRect:dirtyRect];
-    [[self backgroundColor] set];
-    NSFrameRectWithWidth([self bounds], 3);
-}
-
 - (void)awakeFromNib
 {
-    [self registerForDraggedTypes:[NSArray arrayWithObject:NSStringPboardType]];
+    [super awakeFromNib];
+    self.bezeled = NO;
+    self.bordered = NO;
+    self.focusRingType = NSFocusRingTypeNone;
+    [self registerForDraggedTypes:@[
+        NSPasteboardTypeString,
+        NSPasteboardTypePNG,
+        NSPasteboardTypeTIFF,
+        NSPasteboardTypeFileURL
+    ]];
+
+    if (@available(macOS 15.2, *)) {
+        self.allowsWritingTools = NO;
+    }
 }
 
 - (NSString*)draggedString:(id <NSDraggingInfo>)sender
 {
-    return [[sender draggingPasteboard] stringForType:NSStringPboardType];
+    return [[sender draggingPasteboard] stringForType:NSPasteboardTypeString];
+}
+
+- (BOOL)hasUploadableImage:(id <NSDraggingInfo>)sender
+{
+    if ([_dropDelegate respondsToSelector:@selector(inputTextField:canUploadImageFromPasteboard:)]) {
+        return [_dropDelegate inputTextField:self
+                canUploadImageFromPasteboard:[sender draggingPasteboard]];
+    }
+    return NO;
 }
 
 - (NSDragOperation)draggingEntered:(id <NSDraggingInfo>)sender
 {
-    NSString* s = [self draggedString:sender];
-    if (s.length) {
-        return NSDragOperationCopy;
-    }
-    else {
-        return NSDragOperationNone;
-    }
+    return [self draggingUpdated:sender];
 }
 
 - (NSDragOperation)draggingUpdated:(id <NSDraggingInfo>)sender
 {
-    return NSDragOperationCopy;
+    if ([self hasUploadableImage:sender] || [self draggedString:sender].length) {
+        return NSDragOperationCopy;
+    }
+    return NSDragOperationNone;
 }
 
 - (void)draggingEnded:(id <NSDraggingInfo>)sender
@@ -49,12 +61,17 @@
 
 - (BOOL)prepareForDragOperation:(id <NSDraggingInfo>)sender
 {
-    NSString* s = [self draggedString:sender];
-    return s.length > 0;
+    return [self hasUploadableImage:sender] || [self draggedString:sender].length > 0;
 }
 
 - (BOOL)performDragOperation:(id <NSDraggingInfo>)sender
 {
+    if ([self hasUploadableImage:sender] &&
+        [_dropDelegate respondsToSelector:@selector(inputTextField:uploadImageFromPasteboard:)]) {
+        return [_dropDelegate inputTextField:self
+                  uploadImageFromPasteboard:[sender draggingPasteboard]];
+    }
+
     NSString* s = [self draggedString:sender];
     if (s.length) {
         [self setStringValue:[[self stringValue] stringByAppendingString:s]];

@@ -2,60 +2,35 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "KeyCodeTranslator.h"
-
-
-#define MAX_LEN     4
+#import <AppKit/AppKit.h>
+#import <CoreGraphics/CoreGraphics.h>
 
 
 @implementation KeyCodeTranslator
-{
-    TISInputSourceRef _layout;
-    const UCKeyboardLayout* _layoutData;
-}
-
-- (id)initWithKeyboardLayout:(TISInputSourceRef)aLayout
-{
-    self = [super init];
-    if (self) {
-        _layout = aLayout;
-        CFDataRef data = TISGetInputSourceProperty(_layout , kTISPropertyUnicodeKeyLayoutData);
-        _layoutData = (const UCKeyboardLayout*)CFDataGetBytePtr(data);
-    }
-    return self;
-}
-
-- (void)dealloc
-{
-    if (_layout) CFRelease(_layout);
-}
-
 + (id)sharedInstance
 {
-    static KeyCodeTranslator* instance = nil;
-    TISInputSourceRef currentLayout = TISCopyCurrentKeyboardLayoutInputSource();
-
-    if (!instance) {
-        instance = [[KeyCodeTranslator alloc] initWithKeyboardLayout:currentLayout];
-    }
-    else if ([instance keyboardLayout] != currentLayout) {
-        instance = [[KeyCodeTranslator alloc] initWithKeyboardLayout:currentLayout];
-    }
+    static KeyCodeTranslator* instance;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        instance = [KeyCodeTranslator new];
+    });
     return instance;
-}
-
-- (TISInputSourceRef)keyboardLayout
-{
-    return _layout;
 }
 
 - (NSString *)translateKeyCode:(short)keyCode
 {
-    UniCharCount len;
-    UniChar str[MAX_LEN];
-    UInt32 deadKeyState;
+    CGEventRef keyboardEvent = CGEventCreateKeyboardEvent(NULL, (CGKeyCode)keyCode, true);
+    if (!keyboardEvent) return nil;
 
-    UCKeyTranslate(_layoutData, keyCode, kUCKeyActionDisplay, 0, LMGetKbdType(), kUCKeyTranslateNoDeadKeysBit, &deadKeyState, MAX_LEN, &len, str);
-    return [NSString stringWithCharacters:str length:1];
+    CGEventSetFlags(keyboardEvent, 0);
+    NSEvent* event = [NSEvent eventWithCGEvent:keyboardEvent];
+    CFRelease(keyboardEvent);
+
+    NSString* characters = event.charactersIgnoringModifiers;
+    if (!characters.length) return nil;
+
+    NSRange firstCharacter = [characters rangeOfComposedCharacterSequenceAtIndex:0];
+    return [characters substringWithRange:firstCharacter];
 }
 
 @end

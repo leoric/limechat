@@ -140,8 +140,9 @@ syck_new_emitter(void)
 }
 
 int
-syck_st_free_anchors( char *key, char *name, char *arg )
+syck_st_free_anchors(st_data_t key, st_data_t value, st_data_t arg)
 {
+    char *name = (char *)value;
     S_FREE( name );
     return ST_CONTINUE;
 }
@@ -200,7 +201,7 @@ syck_emitter_pop_level( SyckEmitter *e )
 }
 
 void 
-syck_emitter_add_level( SyckEmitter *e, int len, enum syck_level_status status )
+syck_emitter_add_level( SyckEmitter *e, ptrdiff_t len, enum syck_level_status status )
 {
     ASSERT( e != NULL );
     if ( e->lvl_idx + 1 > e->lvl_capa )
@@ -360,7 +361,7 @@ syck_emit( SyckEmitter *e, st_data_t n )
 {
     SYMID oid;
     char *anchor_name = NULL;
-    int indent = 0;
+    ptrdiff_t indent = 0;
     long x = 0;
     SyckLevel *parent;
     SyckLevel *lvl = syck_emitter_current_level( e );
@@ -462,10 +463,10 @@ void syck_emit_tag( SyckEmitter *e, const char *tag, const char *ignore )
 
     /* global types */
     } else if ( strncmp( tag, "tag:", 4 ) == 0 ) {
-        int taglen = strlen( tag );
+        size_t taglen = strlen( tag );
         syck_emitter_write( e, "!", 1 );
         if ( strncmp( tag + 4, YAML_DOMAIN, strlen( YAML_DOMAIN ) ) == 0 ) {
-            int skip = 4 + strlen( YAML_DOMAIN ) + 1;
+            size_t skip = 4 + strlen( YAML_DOMAIN ) + 1;
             syck_emitter_write( e, tag + skip, taglen - skip );
         } else {
             const char *subd = tag + 4;
@@ -1079,9 +1080,9 @@ void syck_emit_item( SyckEmitter *e, st_data_t n )
 
             /* seq-in-seq shortcut */
             else if ( lvl->anctag == 0 && parent->status == syck_lvl_seq && lvl->ncount == 0 ) {
-                int spcs = ( lvl->spaces - parent->spaces ) - 2;
+                ptrdiff_t spcs = ( lvl->spaces - parent->spaces ) - 2;
                 if ( spcs >= 0 ) {
-                    int i = 0;
+                    ptrdiff_t i = 0;
                     for ( i = 0; i < spcs; i++ ) {
                         syck_emitter_write( e, " ", 1 );
                     }
@@ -1109,9 +1110,9 @@ void syck_emit_item( SyckEmitter *e, st_data_t n )
 
             /* map-in-seq shortcut */
             if ( lvl->anctag == 0 && parent->status == syck_lvl_seq && lvl->ncount == 0 ) {
-                int spcs = ( lvl->spaces - parent->spaces ) - 2;
+                ptrdiff_t spcs = ( lvl->spaces - parent->spaces ) - 2;
                 if ( spcs >= 0 ) {
-                    int i = 0;
+                    ptrdiff_t i = 0;
                     for ( i = 0; i < spcs; i++ ) {
                         syck_emitter_write( e, " ", 1 );
                     }
@@ -1270,4 +1271,3 @@ syck_emitter_mark_node( SyckEmitter *e, st_data_t n )
     }
     return oid;
 }
-

@@ -2,6 +2,7 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "MenuController.h"
+#import "AppController.h"
 #import <WebKit/WebKit.h>
 #import "Preferences.h"
 #import "IRC.h"
@@ -17,8 +18,8 @@
 #import "NSStringHelper.h"
 #import "NSDictionaryHelper.h"
 
-#ifndef TARGET_APP_STORE
-#import "Sparkle/Sparkle.h"
+#if !defined(TARGET_APP_STORE)
+#import <Sparkle/Sparkle.h>
 #endif
 
 
@@ -62,11 +63,21 @@
 
 - (void)setUp
 {
-#ifdef TARGET_APP_STORE
+#if defined(TARGET_APP_STORE)
     [[_checkForUpdateItem menu] removeItem:_checkForUpdateItem];
 #else
-    _sparkleUpdater = [SUUpdater new];
-    [_sparkleUpdater setDelegate:_app];
+    NSBundle* bundle = [NSBundle mainBundle];
+    NSString* feedURL = [bundle objectForInfoDictionaryKey:@"SUFeedURL"];
+    NSString* publicKey = [bundle objectForInfoDictionaryKey:@"SUPublicEDKey"];
+    if (!feedURL.length || !publicKey.length) {
+        // Sparkle 2 requires an EdDSA-signed appcast. Keep the updater dormant
+        // until release infrastructure supplies both values.
+        [[_checkForUpdateItem menu] removeItem:_checkForUpdateItem];
+        return;
+    }
+
+    _sparkleUpdater = [[SPUStandardUpdaterController alloc] initWithUpdaterDelegate:(id)_app
+                                                                userDriverDelegate:nil];
     [_checkForUpdateItem setTarget:_sparkleUpdater];
     [_checkForUpdateItem setAction:@selector(checkForUpdates:)];
 #endif
@@ -118,17 +129,17 @@
             }
         case 313:	// paste
         {
-            if (![[NSPasteboard generalPasteboard] hasStringContent]) {
-                return NO;
-            }
+            NSPasteboard* pasteboard = [NSPasteboard generalPasteboard];
             NSWindow* win = [NSApp keyWindow];
             if (!win) return NO;
             id t = [win firstResponder];
             if (!t) return NO;
             if (win == _window) {
-                return YES;
+                return [pasteboard hasStringContent] ||
+                       [_app canUploadImageFromPasteboard:pasteboard];
             }
-            else if ([t respondsToSelector:@selector(paste:)]) {
+            else if ([pasteboard hasStringContent] &&
+                     [t respondsToSelector:@selector(paste:)]) {
                 if ([t respondsToSelector:@selector(validateMenuItem:)]) {
                     return [t validateMenuItem:item];
                 }
@@ -431,6 +442,13 @@
     IRCChannel* c = [_world findChannelByClientId:_pasteSheet.uid channelId:_pasteSheet.cid];
     if (!u || !c) return;
 
+    if (c.isChannel && !c.isActive) {
+        [u joinChannel:c];
+        [_text setStringValue:s];
+        [_world focusInputText];
+        return;
+    }
+
     NSArray* lines = [s splitIntoLines];
     for (NSString* line in lines) {
         if (line.length) {
@@ -466,7 +484,6 @@
 - (void)onPaste:(id)sender
 {
     NSPasteboard* pb = [NSPasteboard generalPasteboard];
-    if (![pb hasStringContent]) return;
 
     NSWindow* win = [NSApp keyWindow];
     if (!win) return;
@@ -474,6 +491,9 @@
     if (!t) return;
 
     if (win == _window) {
+        if ([_app pasteImageFromPasteboard:pb]) return;
+        if (![pb hasStringContent]) return;
+
         NSString* s = [pb stringContent];
         if (!s.length) return;
 
@@ -503,6 +523,7 @@
         }
     }
     else {
+        if (![pb hasStringContent]) return;
         if ([t respondsToSelector:@selector(paste:)]) {
             BOOL validated = YES;
             if ([t respondsToSelector:@selector(validateMenuItem:)]) {
@@ -584,14 +605,16 @@
 {
     IRCTreeItem* sel = _world.selected;
     if (!sel) return;
-    NSString* s = [sel.log.view contentString];
-    [[NSPasteboard generalPasteboard] setStringContent:s];
+    [sel.log.view contentStringWithCompletion:^(NSString* content) {
+        [[NSPasteboard generalPasteboard] setStringContent:content];
+    }];
 }
 
 - (void)onCopyConsoleLogAsHtml:(id)sender
 {
-    NSString* s = [_world.consoleLog.view contentString];
-    [[NSPasteboard generalPasteboard] setStringContent:s];
+    [_world.consoleLog.view contentStringWithCompletion:^(NSString* content) {
+        [[NSPasteboard generalPasteboard] setStringContent:content];
+    }];
 }
 
 - (void)onMarkScrollback:(id)sender

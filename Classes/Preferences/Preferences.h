@@ -37,6 +37,11 @@ typedef enum {
     TAB_NONE = 100,
 } TabActionType;
 
+typedef enum {
+    IMAGE_UPLOAD_DISABLED = 0,
+    IMAGE_UPLOAD_IMGBB = 1,
+} ImageUploadProvider;
+
 
 @interface Preferences : NSObject
 
@@ -69,6 +74,10 @@ typedef enum {
 + (void)setPasteCommand:(NSString*)value;
 + (NSString*)pasteSyntax;
 + (void)setPasteSyntax:(NSString*)value;
++ (ImageUploadProvider)imageUploadProvider;
++ (void)setImageUploadProvider:(ImageUploadProvider)value;
++ (NSString*)imageUploadAPIKey;
++ (void)setImageUploadAPIKey:(NSString*)value;
 
 + (NSString*)themeName;
 + (void)setThemeName:(NSString*)value;
@@ -98,6 +107,7 @@ typedef enum {
 
 + (int)maxLogLines;
 + (void)setMaxLogLines:(int)value;
++ (BOOL)restoreScrollback;
 
 + (NSString*)transcriptFolder;
 + (void)setTranscriptFolder:(NSString*)value;

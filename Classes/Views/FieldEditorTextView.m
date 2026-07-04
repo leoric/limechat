@@ -14,6 +14,20 @@
     self = [super initWithFrame:frameRect textContainer:aTextContainer];
     if (self) {
         _keyHandler = [KeyEventHandler new];
+
+        // IRC has its own nickname completion. Modern AppKit text completion
+        // and inline prediction can repeatedly create candidate windows when
+        // focus returns here after changing channels.
+        self.automaticTextCompletionEnabled = NO;
+        [(id<NSTextInputTraits>)self setTextCompletionType:NSTextInputTraitTypeNo];
+
+        if (@available(macOS 14.0, *)) {
+            self.inlinePredictionType = NSTextInputTraitTypeNo;
+        }
+        if (@available(macOS 15.0, *)) {
+            self.mathExpressionCompletionType = NSTextInputTraitTypeNo;
+            self.writingToolsBehavior = NSWritingToolsBehaviorNone;
+        }
     }
     return self;
 }

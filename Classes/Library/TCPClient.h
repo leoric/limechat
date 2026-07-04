@@ -2,7 +2,6 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import <Cocoa/Cocoa.h>
-#import "AsyncSocket.h"
 
 
 @interface TCPClient : NSObject
@@ -25,8 +24,6 @@
 @property (nonatomic, readonly) BOOL active;
 @property (nonatomic, readonly) BOOL connecting;
 @property (nonatomic, readonly) BOOL connected;
-
-- (id)initWithExistingConnection:(AsyncSocket*)socket;
 
 - (void)open;
 - (void)close;

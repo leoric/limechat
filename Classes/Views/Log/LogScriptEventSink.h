@@ -2,15 +2,16 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import <Cocoa/Cocoa.h>
+#import <WebKit/WebKit.h>
 
 
 @class LogController;
 @class LogPolicy;
 
 
-@interface LogScriptEventSink : NSObject
+@interface LogScriptEventSink : NSObject <WKScriptMessageHandler>
 
-@property (nonatomic, weak) id owner;
+@property (nonatomic, weak) LogController* owner;
 @property (nonatomic) LogPolicy* policy;
 
 @end

@@ -12,5 +12,10 @@
 	<true/>
 	<key>com.apple.security.network.server</key>
 	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>net.limechat.LimeChat-spks</string>
+		<string>net.limechat.LimeChat-spki</string>
+	</array>
 </dict>
 </plist>

@@ -7,84 +7,11 @@
 #import "LogPolicy.h"
 
 
-#define DOUBLE_CLICK_RADIUS     3
-
-
 @implementation LogScriptEventSink
-{
-    int _x;
-    int _y;
-    CFAbsoluteTime _lastClickTime;
-}
-
-- (id)init
-{
-    self = [super init];
-    if (self) {
-        _x = -10000;
-        _y = -10000;
-    }
-    return self;
-}
-
-+ (BOOL)isSelectorExcludedFromWebScript:(SEL)sel
-{
-    if (sel == @selector(onDblClick:)
-        || sel == @selector(shouldStopDoubleClick:)
-        || sel == @selector(setUrl:)
-        || sel == @selector(setAddr:)
-        || sel == @selector(setNick:)
-        || sel == @selector(setChan:)
-        || sel == @selector(print:)) {
-        return NO;
-    }
-    return YES;
-}
-
-+ (NSString*)webScriptNameForSelector:(SEL)sel
-{
-    NSString* s = NSStringFromSelector(sel);
-    if ([s hasSuffix:@":"]) {
-        return [s substringToIndex:s.length - 1];
-    }
-    return nil;
-}
-
-+ (BOOL)isKeyExcludedFromWebScript:(const char *)name
-{
-    return YES;
-}
-
-+ (NSString *)webScriptNameForKey:(const char *)name
-{
-    return nil;
-}
 
 - (void)onDblClick:(id)e
 {
     [_owner logViewOnDoubleClick:e];
-}
-
-- (BOOL)shouldStopDoubleClick:(id)e
-{
-    int d = DOUBLE_CLICK_RADIUS;
-    int cx = [[e valueForKey:@"clientX"] intValue];
-    int cy = [[e valueForKey:@"clientY"] intValue];
-
-    BOOL res = NO;
-    CFAbsoluteTime doubleClickThreshold = [NSEvent doubleClickInterval];
-    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (_x-d <= cx && cx <= _x+d && _y-d <= cy && cy <= _y+d) {
-        if (now < _lastClickTime + doubleClickThreshold) {
-            res = YES;
-        }
-    }
-
-    _lastClickTime = now;
-    _x = cx;
-    _y = cy;
-
-    return res;
 }
 
 - (void)setUrl:(NSString*)s
@@ -110,6 +37,36 @@
 - (void)print:(NSString*)s
 {
     NSLog(@"%@", s);
+}
+
+- (void)userContentController:(WKUserContentController*)userContentController didReceiveScriptMessage:(WKScriptMessage*)message
+{
+    NSDictionary* body = [message.body isKindOfClass:[NSDictionary class]] ? message.body : nil;
+    NSString* action = [body objectForKey:@"action"];
+    id value = [body objectForKey:@"value"];
+    NSString* string = [value isKindOfClass:[NSString class]] ? value : @"";
+
+    if ([action isEqualToString:@"doubleClick"]) {
+        [self onDblClick:string];
+    }
+    else if ([action isEqualToString:@"url"]) {
+        [self setUrl:string];
+    }
+    else if ([action isEqualToString:@"address"]) {
+        [self setAddr:string];
+    }
+    else if ([action isEqualToString:@"nick"]) {
+        [self setNick:string];
+    }
+    else if ([action isEqualToString:@"channel"]) {
+        [self setChan:string];
+    }
+    else if ([action isEqualToString:@"print"]) {
+        [self print:string];
+    }
+    else {
+        [_owner logViewScriptMessage:body];
+    }
 }
 
 @end

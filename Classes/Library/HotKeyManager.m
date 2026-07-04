@@ -2,6 +2,12 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import "HotKeyManager.h"
+#import <AppKit/AppKit.h>
+
+
+@interface HotKeyManager ()
+@property (nonatomic) EventHotKeyRef handle;
+@end
 
 
 @implementation HotKeyManager
@@ -14,6 +20,14 @@
 - (BOOL)enabled
 {
     return _handle != 0;
+}
+
+- (BOOL)matchesSystemEvent:(NSEvent*)event
+{
+    if (!_handle) return NO;
+    uint64_t handle = (uint64_t)_handle & UINT32_MAX;
+    uint64_t eventHandle = (uint64_t)event.data1 & UINT32_MAX;
+    return handle == eventHandle;
 }
 
 - (BOOL)registerHotKeyCode:(int)keyCode withModifier:(NSUInteger)modifier

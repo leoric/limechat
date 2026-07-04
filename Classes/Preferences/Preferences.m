@@ -4,10 +4,13 @@
 #import "Preferences.h"
 #import "NSLocaleHelper.h"
 #import "NSDictionaryHelper.h"
+#import "Keychain.h"
 
 
 static NSMutableArray* keywords;
 static NSMutableArray* excludeWords;
+static NSString* const ImageUploadKeychainService = @"net.limechat.LimeChat.ImageUpload";
+static NSString* const ImageUploadKeychainAccount = @"imgbb-api-key";
 
 
 @implementation Preferences
@@ -195,6 +198,37 @@ static NSMutableArray* excludeWords;
     [ud setObject:value forKey:@"Preferences.General.paste_syntax"];
 }
 
++ (ImageUploadProvider)imageUploadProvider
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    return (ImageUploadProvider)[ud integerForKey:@"Preferences.ImageUpload.provider"];
+}
+
++ (void)setImageUploadProvider:(ImageUploadProvider)value
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    [ud setInteger:value forKey:@"Preferences.ImageUpload.provider"];
+}
+
++ (NSString*)imageUploadAPIKey
+{
+    return [Keychain genericPasswordWithAccountName:ImageUploadKeychainAccount
+                                        serviceName:ImageUploadKeychainService] ?: @"";
+}
+
++ (void)setImageUploadAPIKey:(NSString*)value
+{
+    if (value.length) {
+        [Keychain setGenericPassword:value
+                         accountName:ImageUploadKeychainAccount
+                         serviceName:ImageUploadKeychainService];
+    }
+    else {
+        [Keychain deleteGenericPasswordWithAccountName:ImageUploadKeychainAccount
+                                           serviceName:ImageUploadKeychainService];
+    }
+}
+
 #pragma mark - Theme
 
 + (NSString*)themeName
@@ -351,6 +385,12 @@ static NSMutableArray* excludeWords;
 {
     NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
     [ud setInteger:value forKey:@"Preferences.General.max_log_lines"];
+}
+
++ (BOOL)restoreScrollback
+{
+    NSUserDefaults* ud = [NSUserDefaults standardUserDefaults];
+    return [ud boolForKey:@"Preferences.General.restore_scrollback"];
 }
 
 #pragma mark - Transcript Folder
@@ -813,6 +853,7 @@ static NSMutableArray* excludeWords;
     [d setBool:NO forKey:@"Preferences.Keyword.whole_line"];
     [d setObject:@"privmsg" forKey:@"Preferences.General.paste_command"];
     [d setObject:@"plain text" forKey:@"Preferences.General.paste_syntax"];
+    [d setInt:IMAGE_UPLOAD_DISABLED forKey:@"Preferences.ImageUpload.provider"];
     [d setObject:@"resource:Limelight" forKey:@"Preferences.Theme.name"];
     [d setObject:@"Lucida Grande" forKey:@"Preferences.Theme.log_font_name"];
     [d setDouble:12 forKey:@"Preferences.Theme.log_font_size"];
@@ -829,6 +870,7 @@ static NSMutableArray* excludeWords;
     [d setInt:1115 forKey:@"Preferences.Dcc.last_port"];
     [d setInt:60 forKey:@"Preferences.Advanced.pongInterval"];
     [d setInt:300 forKey:@"Preferences.General.max_log_lines"];
+    [d setBool:YES forKey:@"Preferences.General.restore_scrollback"];
     [d setObject:@"~/Documents/LimeChat Transcripts" forKey:@"Preferences.General.transcript_folder"];
     [d setInt:0 forKey:@"Preferences.General.hotkey_key_code"];
     [d setInt:0 forKey:@"Preferences.General.hotkey_modifier_flags"];

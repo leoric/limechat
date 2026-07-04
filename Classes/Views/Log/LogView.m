@@ -5,6 +5,21 @@
 
 
 @implementation LogView
+{
+    NSString* _selection;
+    NSString* _contentString;
+}
+
+- (instancetype)initWithFrame:(NSRect)frameRect
+{
+    WKWebViewConfiguration* configuration = [WKWebViewConfiguration new];
+    self = [super initWithFrame:frameRect configuration:configuration];
+    if (self) {
+        _textSizeMultiplier = 1.0;
+        self.allowsMagnification = NO;
+    }
+    return self;
+}
 
 - (void)keyDown:(NSEvent *)e
 {
@@ -45,20 +60,23 @@
 
 - (NSString*)contentString
 {
-    WebFrame* frame = [self mainFrame];
-    if (!frame) return @"";
-    DOMHTMLDocument *doc = (DOMHTMLDocument *)frame.DOMDocument;
-    if (!doc) return @"";
-    DOMElement* body = [doc body];
-    if (!body) return @"";
-    DOMHTMLElement* root = (DOMHTMLElement *)body.parentNode;
-    if (!root) return @"";
-    return [root outerHTML];
+    return _contentString ?: @"";
+}
+
+- (void)contentStringWithCompletion:(void (^)(NSString* content))completion
+{
+    [self evaluateJavaScript:@"document.documentElement.outerHTML"
+           completionHandler:^(id result, NSError* error) {
+        NSString* content = [result isKindOfClass:[NSString class]] ? result : @"";
+        self->_contentString = content;
+        if (completion) completion(content);
+    }];
 }
 
 - (void)clearSelection
 {
-    [self setSelectedDOMRange:nil affinity:NSSelectionAffinityDownstream];
+    _selection = nil;
+    [self evaluateJavaScript:@"window.getSelection().removeAllRanges()" completionHandler:nil];
 }
 
 - (BOOL)hasSelection
@@ -68,25 +86,53 @@
 
 - (NSString*)selection
 {
-    DOMRange* range = [self selectedDOMRange];
-    if (!range) return nil;
-    return [range toString];
+    return _selection;
+}
 
-    /*
-     DOMNode* sel = [[self selectedDOMRange] cloneContents];
-     if (!sel) return nil;
+- (void)updateSelection:(NSString*)selection
+{
+    _selection = selection.length ? [selection copy] : nil;
+}
 
-     NSMutableString* s = [NSMutableString string];
-     DOMNodeIterator* iter = [[[self selectedFrame] DOMDocument] createNodeIterator:sel whatToShow:DOM_SHOW_TEXT filter:nil expandEntityReferences:YES];
-     DOMNode* node;
+- (void)setHostWindow:(NSWindow*)window
+{
+    // WebView needed this hint. WKWebView obtains its window from the view hierarchy.
+}
 
-     while (node = [iter nextNode]) {
-     [s appendString:[node nodeValue]];
-     }
+- (void)setTextSizeMultiplier:(CGFloat)value
+{
+    _textSizeMultiplier = MIN(MAX(value, 0.5), 3.0);
+    self.pageZoom = _textSizeMultiplier;
+}
 
-     if (s.length == 0) return nil;
-     return s;
-     */
+- (BOOL)canMakeTextLarger
+{
+    return _textSizeMultiplier < 3.0;
+}
+
+- (BOOL)canMakeTextSmaller
+{
+    return _textSizeMultiplier > 0.5;
+}
+
+- (void)makeTextLarger:(id)sender
+{
+    self.textSizeMultiplier += 0.1;
+}
+
+- (void)makeTextSmaller:(id)sender
+{
+    self.textSizeMultiplier -= 0.1;
+}
+
+- (void)scrollPageUp:(id)sender
+{
+    [self evaluateJavaScript:@"window.scrollBy(0, -window.innerHeight)" completionHandler:nil];
+}
+
+- (void)scrollPageDown:(id)sender
+{
+    [self evaluateJavaScript:@"window.scrollBy(0, window.innerHeight)" completionHandler:nil];
 }
 
 @end

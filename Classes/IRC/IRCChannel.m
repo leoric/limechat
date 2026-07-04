@@ -7,6 +7,7 @@
 #import "Preferences.h"
 #import "MemberListViewCell.h"
 #import "NSStringHelper.h"
+#import "ChannelHistory.h"
 
 
 @implementation IRCChannel
@@ -15,6 +16,7 @@
     BOOL _terminating;
     FileLogger* _logFile;
     NSDateComponents* _logDate;
+    ChannelHistory* _history;
 }
 
 - (id)init
@@ -91,6 +93,7 @@
 - (void)terminate
 {
     _terminating = YES;
+    [_history flush];
     [self closeDialogs];
     [self closeLogFile];
 }
@@ -115,6 +118,7 @@
 
 - (void)activate
 {
+    self.isJoining = NO;
     self.isActive = YES;
     [_members removeAllObjects];
     [_mode clear];
@@ -128,6 +132,7 @@
 
 - (void)deactivate
 {
+    self.isJoining = NO;
     self.isActive = NO;
     [_members removeAllObjects];
     _isOp = NO;
@@ -140,6 +145,13 @@
 
     // log
     if (!_terminating) {
+        if ([Preferences restoreScrollback]) {
+            if (!_history) {
+                _history = [[ChannelHistory alloc] initWithClient:self.client channel:self];
+            }
+            [_history appendLine:line limit:[Preferences maxLogLines]];
+        }
+
         if ([Preferences logTranscript]) {
             if (!_logFile) {
                 _logFile = [FileLogger new];
@@ -172,6 +184,27 @@
     }
 
     return result;
+}
+
+- (void)restoreHistory
+{
+    if (![Preferences restoreScrollback]) return;
+
+    if (!_history) {
+        _history = [[ChannelHistory alloc] initWithClient:self.client channel:self];
+    }
+
+    NSArray* lines = [_history loadLinesWithLimit:[Preferences maxLogLines]];
+    for (LogLine* line in lines) {
+        [self.log print:line];
+    }
+
+    if (lines.count) {
+        LogLine* separator = [LogLine new];
+        separator.lineType = LINE_TYPE_SYSTEM;
+        separator.body = @"— Previous session —";
+        [self.log print:separator];
+    }
 }
 
 #pragma mark - Member List

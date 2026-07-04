@@ -285,7 +285,7 @@ sycklex( YYSTYPE *sycklval, SyckParser *parser )
 int
 sycklex_yaml_utf8( YYSTYPE *sycklval, SyckParser *parser )
 {
-    int doc_level = 0;
+    ptrdiff_t doc_level = 0;
     syck_parser_ptr = parser;
     if ( YYCURSOR == NULL ) 
     {
@@ -568,7 +568,7 @@ yy39:
 	goto yy94;
 yy40:
 	{   /* Isolate spaces */
-                        int indt_len;
+                        ptrdiff_t indt_len;
                         GOBBLE_UP_YAML_INDENT( indt_len, YYTOKEN );
                         lvl = CURRENT_LEVEL();
                         doc_level = 0;
@@ -1523,7 +1523,7 @@ Plain:
         int qcapa = 100;
         char *qstr = S_ALLOC_N( char, qcapa );
         SyckLevel *plvl;
-        int parentIndent;
+        ptrdiff_t parentIndent;
 
         YYCURSOR = YYTOKEN;
         plvl = CURRENT_LEVEL();
@@ -1557,7 +1557,8 @@ yy116:
 	yych = *(YYMARKER = ++YYCURSOR);
 	goto yy146;
 yy117:
-	{   int indt_len, nl_count = 0;
+	{   ptrdiff_t indt_len;
+                        int nl_count = 0;
                         SyckLevel *lvl;
                         char *tok = YYTOKEN;
                         GOBBLE_UP_YAML_INDENT( indt_len, tok );
@@ -1786,7 +1787,7 @@ yy152:
 	yych = *(YYMARKER = ++YYCURSOR);
 	goto yy163;
 yy153:
-	{   int indt_len;
+	{   ptrdiff_t indt_len;
                         int nl_count = 0;
                         SyckLevel *lvl;
                         GOBBLE_UP_YAML_INDENT( indt_len, YYTOKEN );
@@ -1944,7 +1945,7 @@ yy170:
 	yych = *(YYMARKER = ++YYCURSOR);
 	goto yy192;
 yy171:
-	{   int indt_len;
+	{   ptrdiff_t indt_len;
                         int nl_count = 0;
                         SyckLevel *lvl;
                         GOBBLE_UP_YAML_INDENT( indt_len, YYTOKEN );
@@ -2386,11 +2387,11 @@ ScalarBlock:
         char *qstr = S_ALLOC_N( char, qcapa );
         int blockType = 0;
         int nlDoWhat = 0;
-        int lastIndent = 0;
-        int forceIndent = -1;
+        ptrdiff_t lastIndent = 0;
+        ptrdiff_t forceIndent = -1;
         char *yyt = YYTOKEN;
         SyckLevel *lvl = CURRENT_LEVEL();
-        int parentIndent = -1;
+        ptrdiff_t parentIndent = -1;
 
         switch ( *yyt )
         {
@@ -2445,7 +2446,8 @@ yy217:
 yy218:
 	{   char *pacer;
                         char *tok = YYTOKEN;
-                        int indt_len = 0, nl_count = 0, fold_nl = 0, nl_begin = 0;
+                        ptrdiff_t indt_len = 0;
+                        int nl_count = 0, fold_nl = 0, nl_begin = 0;
                         GOBBLE_UP_YAML_INDENT( indt_len, tok );
                         lvl = CURRENT_LEVEL();
 
@@ -2455,7 +2457,7 @@ yy218:
                             if ( forceIndent > 0 ) forceIndent += parentIndent;
                             if ( indt_len > parentIndent )
                             {
-                                int new_spaces = forceIndent > 0 ? forceIndent : indt_len;
+                                ptrdiff_t new_spaces = forceIndent > 0 ? forceIndent : indt_len;
                                 ADD_LEVEL( new_spaces, syck_lvl_block );
                                 lastIndent = indt_len - new_spaces;
                                 nl_begin = 1;
@@ -2761,8 +2763,8 @@ newline_len( char *ptr )
     return 0;
 }
 
-int 
-syckwrap()
+int
+syckwrap(void)
 {
     return 1;
 }
@@ -2776,4 +2778,3 @@ syckerror( const char *msg )
     syck_parser_ptr->root = syck_parser_ptr->root_on_error;
     (syck_parser_ptr->error_handler)(syck_parser_ptr, msg);
 }
-

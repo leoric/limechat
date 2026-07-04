@@ -6,4 +6,13 @@
 
 
 @interface InputTextField : TextField
+
+@property (nonatomic, weak) id dropDelegate;
+
+@end
+
+
+@interface NSObject (InputTextFieldDropDelegate)
+- (BOOL)inputTextField:(InputTextField*)sender canUploadImageFromPasteboard:(NSPasteboard*)pasteboard;
+- (BOOL)inputTextField:(InputTextField*)sender uploadImageFromPasteboard:(NSPasteboard*)pasteboard;
 @end

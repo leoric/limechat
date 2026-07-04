@@ -7,12 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		78000B561817D79D001935E2 /* LCFSystemInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = 781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */; };
 		780844D3134CD34B003BB84C /* ImageDownloadManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 780844D1134CD34B003BB84C /* ImageDownloadManager.m */; };
 		780844F7134CD45E003BB84C /* ImageSizeCheckClient.m in Sources */ = {isa = PBXBuildFile; fileRef = 780844F5134CD45E003BB84C /* ImageSizeCheckClient.m */; };
 		780B7F222499CFB90035674F /* App.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 780B7F202499CF800035674F /* App.xcassets */; };
 		782DA86E12DB5A3800C07861 /* README in Resources */ = {isa = PBXBuildFile; fileRef = 78A8C14A11737F660044E7A1 /* README */; };
 		782DA86F12DB5A3800C07861 /* COPYING in Resources */ = {isa = PBXBuildFile; fileRef = 78A8C14E11737F660044E7A1 /* COPYING */; };
+		C0DE00030000000000000001 /* GPL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00030000000000000003 /* GPL.txt */; };
+		C0DE00030000000000000002 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = C0DE00030000000000000004 /* Sparkle-LICENSE.txt */; };
 		782DA87312DB5A3800C07861 /* AppController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C311737F660044E7A1 /* AppController.m */; };
 		782DA87512DB5A3800C07861 /* MenuController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C711737F660044E7A1 /* MenuController.m */; };
 		782DA87612DB5A3800C07861 /* NickCompletinStatus.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0C911737F660044E7A1 /* NickCompletinStatus.m */; };
@@ -31,9 +32,9 @@
 		782DA88312DB5A3800C07861 /* TopicSheet.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0E611737F660044E7A1 /* TopicSheet.m */; };
 		782DA88412DB5A3800C07861 /* WelcomeDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0E811737F660044E7A1 /* WelcomeDialog.m */; };
 		782DA88512DB5A3800C07861 /* WhoisDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0EA11737F660044E7A1 /* WhoisDialog.m */; };
-		782DA88612DB5A3800C07861 /* GTMBase64.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0ED11737F660044E7A1 /* GTMBase64.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
-		782DA88712DB5A3800C07861 /* GTMNSString+HTML.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
-		782DA88812DB5A3800C07861 /* GTMNSString+URLArguments.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+		782DA88612DB5A3800C07861 /* GTMBase64.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0ED11737F660044E7A1 /* GTMBase64.m */; };
+		782DA88712DB5A3800C07861 /* GTMNSString+HTML.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */; };
+		782DA88812DB5A3800C07861 /* GTMNSString+URLArguments.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */; };
 		782DA88A12DB5A3800C07861 /* NSColorHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F711737F660044E7A1 /* NSColorHelper.m */; };
 		782DA88B12DB5A3800C07861 /* NSDataHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0F911737F660044E7A1 /* NSDataHelper.m */; };
 		782DA88C12DB5A3800C07861 /* NSDictionaryHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C0FB11737F660044E7A1 /* NSDictionaryHelper.m */; };
@@ -61,8 +62,9 @@
 		782DA8A212DB5A3800C07861 /* IRCWorld.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12911737F660044E7A1 /* IRCWorld.m */; };
 		782DA8A312DB5A3800C07861 /* IRCWorldConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12B11737F660044E7A1 /* IRCWorldConfig.m */; };
 		782DA8A412DB5A3800C07861 /* TimerCommand.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C12D11737F660044E7A1 /* TimerCommand.m */; };
-		782DA8A512DB5A3800C07861 /* AsyncSocket.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13011737F660044E7A1 /* AsyncSocket.m */; };
 		782DA8A612DB5A3800C07861 /* FileLogger.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13211737F660044E7A1 /* FileLogger.m */; };
+		C0DE00010000000000000001 /* ChannelHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00010000000000000003 /* ChannelHistory.m */; };
+		C0DE00010000000000000006 /* ImageUploadClient.m in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00010000000000000005 /* ImageUploadClient.m */; };
 		782DA8A812DB5A3800C07861 /* HostResolver.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13611737F660044E7A1 /* HostResolver.m */; };
 		782DA8A912DB5A3800C07861 /* HotKeyManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13811737F660044E7A1 /* HotKeyManager.m */; };
 		782DA8AA12DB5A3800C07861 /* IconController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C13A11737F660044E7A1 /* IconController.m */; };
@@ -81,7 +83,7 @@
 		782DA8B812DB5A3800C07861 /* syck_st.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15711737F660044E7A1 /* syck_st.c */; };
 		782DA8B912DB5A3800C07861 /* token.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15A11737F660044E7A1 /* token.c */; };
 		782DA8BA12DB5A3800C07861 /* yaml2byte.c in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15B11737F660044E7A1 /* yaml2byte.c */; };
-		782DA8BB12DB5A3800C07861 /* SyckInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15D11737F660044E7A1 /* SyckInput.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
+		782DA8BB12DB5A3800C07861 /* SyckInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C15D11737F660044E7A1 /* SyckInput.m */; };
 		782DA8BC12DB5A3800C07861 /* YAMLCategories.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16011737F660044E7A1 /* YAMLCategories.m */; };
 		782DA8BD12DB5A3800C07861 /* LogTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16911737F660044E7A1 /* LogTheme.m */; };
 		782DA8BE12DB5A3800C07861 /* OtherTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A8C16B11737F660044E7A1 /* OtherTheme.m */; };
@@ -119,18 +121,18 @@
 		782DA8DE12DB5A3800C07861 /* ListDialog.m in Sources */ = {isa = PBXBuildFile; fileRef = 7835FB911177341D005DC0B4 /* ListDialog.m */; };
 		782DA8ED12DB5A3800C07861 /* CustomJSFile.m in Sources */ = {isa = PBXBuildFile; fileRef = 780FF69E11813BC3003C7648 /* CustomJSFile.m */; };
 		782DA8EE12DB5A3800C07861 /* ImageURLParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 780C67C711822AFF00CB739F /* ImageURLParser.m */; };
-		782DA8EF12DB5A3800C07861 /* WebViewAutoScroll.m in Sources */ = {isa = PBXBuildFile; fileRef = 780C685D118230EE00CB739F /* WebViewAutoScroll.m */; };
 		782DA8F012DB5A3800C07861 /* IgnoreItem.m in Sources */ = {isa = PBXBuildFile; fileRef = 789ED3F21193EF4400CFC0B2 /* IgnoreItem.m */; };
 		782DA8F112DB5A3800C07861 /* IgnoreItemSheet.m in Sources */ = {isa = PBXBuildFile; fileRef = 789ED4831193F9EB00CFC0B2 /* IgnoreItemSheet.m */; };
 		782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 788D56F00BB6872B00DDBF69 /* WebKit.framework */; };
 		782DA8F512DB5A3800C07861 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 787FD46C0BFE960100F2F22D /* Carbon.framework */; };
-		782DA8F612DB5A3800C07861 /* CoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 780253C20C09525900C170D4 /* CoreServices.framework */; };
 		782DA8F812DB5A3800C07861 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */; };
 		782DA8FA12DB5A3800C07861 /* Themes in CopyFiles */ = {isa = PBXBuildFile; fileRef = 78287EA90D742DAA008D5656 /* Themes */; };
 		786E46EC187F1D3A00CF139C /* Keychain.m in Sources */ = {isa = PBXBuildFile; fileRef = 786E46EA187F1D3A00CF139C /* Keychain.m */; };
 		786E46EF187F1DF000CF139C /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 786E46ED187F1DBB00CF139C /* Security.framework */; };
-		789A65952499628600D4C701 /* application.iconset in Resources */ = {isa = PBXBuildFile; fileRef = 789A65932499628600D4C701 /* application.iconset */; };
+		C0DE00022607070200000001 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE00022607070200000002 /* UserNotifications.framework */; };
+		C0DE00022607070200000003 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE00022607070200000004 /* Network.framework */; };
+		C0DE00022607070200000005 /* NSDateHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 2735CC1C17C1B6EC00E0AC11 /* NSDateHelper.m */; };
 		789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A4249962A400D4C701 /* bluebadge@2x.png */; };
 		789A65AB249962A400D4C701 /* bluebadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A5249962A400D4C701 /* bluebadge.png */; };
 		789A65AD249962A400D4C701 /* redbadge.png in Resources */ = {isa = PBXBuildFile; fileRef = 789A65A6249962A400D4C701 /* redbadge.png */; };
@@ -152,6 +154,8 @@
 		789A65EB2499631700D4C701 /* ChannelDialog.xib in Resources */ = {isa = PBXBuildFile; fileRef = 789A65CC2499631700D4C701 /* ChannelDialog.xib */; };
 		78A3004F15C38FB2003263AA /* UserNotificationController.m in Sources */ = {isa = PBXBuildFile; fileRef = 78A3004D15C38FB2003263AA /* UserNotificationController.m */; };
 		78AB172815C33374008CD998 /* NumericTextField.m in Sources */ = {isa = PBXBuildFile; fileRef = 78AB172615C33374008CD998 /* NumericTextField.m */; };
+		A10000012607010100000001 /* Sparkle.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78FA9F641085AA1400001F13 /* Sparkle.framework */; };
+		A10000022607010100000001 /* Sparkle.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 78FA9F641085AA1400001F13 /* Sparkle.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -171,18 +175,21 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
+				A10000022607010100000001 /* Sparkle.framework in Embed Frameworks */,
 			);
+			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0DE00030000000000000003 /* GPL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = GPL.txt; sourceTree = SOURCE_ROOT; };
+		C0DE00030000000000000004 /* Sparkle-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Frameworks/Sparkle-LICENSE.txt"; sourceTree = SOURCE_ROOT; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		2735CC1A17C1B5F500E0AC11 /* NSDateHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NSDateHelper.h; sourceTree = "<group>"; };
 		2735CC1C17C1B6EC00E0AC11 /* NSDateHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSDateHelper.m; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
-		780253C20C09525900C170D4 /* CoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreServices.framework; path = /System/Library/Frameworks/CoreServices.framework; sourceTree = "<absolute>"; };
 		780844D0134CD34B003BB84C /* ImageDownloadManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageDownloadManager.h; sourceTree = "<group>"; };
 		780844D1134CD34B003BB84C /* ImageDownloadManager.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageDownloadManager.m; sourceTree = "<group>"; };
 		780844F4134CD45E003BB84C /* ImageSizeCheckClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageSizeCheckClient.h; sourceTree = "<group>"; };
@@ -190,12 +197,8 @@
 		780B7F202499CF800035674F /* App.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App.xcassets; sourceTree = "<group>"; };
 		780C67C611822AFF00CB739F /* ImageURLParser.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageURLParser.h; sourceTree = "<group>"; };
 		780C67C711822AFF00CB739F /* ImageURLParser.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageURLParser.m; sourceTree = "<group>"; };
-		780C685C118230EE00CB739F /* WebViewAutoScroll.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = WebViewAutoScroll.h; sourceTree = "<group>"; };
-		780C685D118230EE00CB739F /* WebViewAutoScroll.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = WebViewAutoScroll.m; sourceTree = "<group>"; };
 		780FF69D11813BC3003C7648 /* CustomJSFile.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CustomJSFile.h; sourceTree = "<group>"; };
 		780FF69E11813BC3003C7648 /* CustomJSFile.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CustomJSFile.m; sourceTree = "<group>"; };
-		781A35CE180B8A8D009E88FC /* LCFSystemInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LCFSystemInfo.h; sourceTree = "<group>"; };
-		781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = LCFSystemInfo.m; sourceTree = "<group>"; };
 		78287EA90D742DAA008D5656 /* Themes */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Themes; sourceTree = "<group>"; };
 		782DA90012DB5A3800C07861 /* LimeChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LimeChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		782DA90212DB5A3800C07861 /* Info-AppStore.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-AppStore.plist"; sourceTree = "<group>"; };
@@ -207,7 +210,11 @@
 		783E6AD91173802100261552 /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		786E46E9187F1D3A00CF139C /* Keychain.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Keychain.h; path = Classes/Library/Keychain.h; sourceTree = SOURCE_ROOT; };
 		786E46EA187F1D3A00CF139C /* Keychain.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = Keychain.m; path = Classes/Library/Keychain.m; sourceTree = SOURCE_ROOT; };
+		C0DE00010000000000000004 /* ImageUploadClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ImageUploadClient.h; sourceTree = "<group>"; };
+		C0DE00010000000000000005 /* ImageUploadClient.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ImageUploadClient.m; sourceTree = "<group>"; };
 		786E46ED187F1DBB00CF139C /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		C0DE00022607070200000002 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
+		C0DE00022607070200000004 /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
 		787FD46C0BFE960100F2F22D /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
 		78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SystemConfiguration.framework; path = /System/Library/Frameworks/SystemConfiguration.framework; sourceTree = "<absolute>"; };
 		788D56F00BB6872B00DDBF69 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = /System/Library/Frameworks/WebKit.framework; sourceTree = "<absolute>"; };
@@ -340,10 +347,10 @@
 		78A8C12B11737F660044E7A1 /* IRCWorldConfig.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = IRCWorldConfig.m; sourceTree = "<group>"; };
 		78A8C12C11737F660044E7A1 /* TimerCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = TimerCommand.h; sourceTree = "<group>"; };
 		78A8C12D11737F660044E7A1 /* TimerCommand.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = TimerCommand.m; sourceTree = "<group>"; };
-		78A8C12F11737F660044E7A1 /* AsyncSocket.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AsyncSocket.h; sourceTree = "<group>"; };
-		78A8C13011737F660044E7A1 /* AsyncSocket.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = AsyncSocket.m; sourceTree = "<group>"; };
 		78A8C13111737F660044E7A1 /* FileLogger.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FileLogger.h; sourceTree = "<group>"; };
 		78A8C13211737F660044E7A1 /* FileLogger.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FileLogger.m; sourceTree = "<group>"; };
+		C0DE00010000000000000002 /* ChannelHistory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ChannelHistory.h; sourceTree = "<group>"; };
+		C0DE00010000000000000003 /* ChannelHistory.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ChannelHistory.m; sourceTree = "<group>"; };
 		78A8C13511737F660044E7A1 /* HostResolver.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = HostResolver.h; sourceTree = "<group>"; };
 		78A8C13611737F660044E7A1 /* HostResolver.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = HostResolver.m; sourceTree = "<group>"; };
 		78A8C13711737F660044E7A1 /* HotKeyManager.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = HotKeyManager.h; sourceTree = "<group>"; };
@@ -442,7 +449,6 @@
 		78AB172515C33374008CD998 /* NumericTextField.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = NumericTextField.h; sourceTree = "<group>"; };
 		78AB172615C33374008CD998 /* NumericTextField.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NumericTextField.m; sourceTree = "<group>"; };
 		78AB173515C373D1008CD998 /* NotificationController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = NotificationController.h; sourceTree = "<group>"; };
-		78C2D608115A428C00705817 /* dsa_pub.pem */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = dsa_pub.pem; path = ../../etc/dsa_pub.pem; sourceTree = "<group>"; };
 		78C8911B1173806A002EED61 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		78F786AD15C3F30D00B7937A /* LimeChat.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = LimeChat.entitlements; sourceTree = "<group>"; };
 		78FA9F641085AA1400001F13 /* Sparkle.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Sparkle.framework; path = Frameworks/Sparkle.framework; sourceTree = "<group>"; };
@@ -454,10 +460,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				786E46EF187F1DF000CF139C /* Security.framework in Frameworks */,
+				C0DE00022607070200000001 /* UserNotifications.framework in Frameworks */,
+				C0DE00022607070200000003 /* Network.framework in Frameworks */,
+				A10000012607010100000001 /* Sparkle.framework in Frameworks */,
 				782DA8F312DB5A3800C07861 /* Cocoa.framework in Frameworks */,
 				782DA8F412DB5A3800C07861 /* WebKit.framework in Frameworks */,
 				782DA8F512DB5A3800C07861 /* Carbon.framework in Frameworks */,
-				782DA8F612DB5A3800C07861 /* CoreServices.framework in Frameworks */,
 				782DA8F812DB5A3800C07861 /* SystemConfiguration.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -494,6 +502,7 @@
 				783E6AD51173802100261552 /* Others */,
 				29B97317FDCFA39411CA2CEA /* Resources */,
 				29B97323FDCFA39411CA2CEA /* Frameworks */,
+				C0DE00030000000000000005 /* Licenses */,
 				19C28FACFE9D520D11CA2CBB /* Products */,
 			);
 			name = LimeChat;
@@ -533,13 +542,23 @@
 				29B97324FDCFA39411CA2CEA /* AppKit.framework */,
 				1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */,
 				787FD46C0BFE960100F2F22D /* Carbon.framework */,
-				780253C20C09525900C170D4 /* CoreServices.framework */,
 				788D56F00BB6872B00DDBF69 /* WebKit.framework */,
 				78835405109FEA7F00CD2FFF /* SystemConfiguration.framework */,
 				786E46ED187F1DBB00CF139C /* Security.framework */,
+				C0DE00022607070200000002 /* UserNotifications.framework */,
+				C0DE00022607070200000004 /* Network.framework */,
 				78FA9F641085AA1400001F13 /* Sparkle.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		C0DE00030000000000000005 /* Licenses */ = {
+			isa = PBXGroup;
+			children = (
+				C0DE00030000000000000003 /* GPL.txt */,
+				C0DE00030000000000000004 /* Sparkle-LICENSE.txt */,
+			);
+			name = Licenses;
 			sourceTree = "<group>";
 		};
 		783E6AD51173802100261552 /* Others */ = {
@@ -566,7 +585,6 @@
 			isa = PBXGroup;
 			children = (
 				78C8911B1173806A002EED61 /* Info.plist */,
-				78C2D608115A428C00705817 /* dsa_pub.pem */,
 			);
 			name = Normal;
 			path = ../Resources/Others/Normal;
@@ -679,8 +697,6 @@
 				78A8C0F111737F660044E7A1 /* GTMNSString+HTML.m */,
 				78A8C0F211737F660044E7A1 /* GTMNSString+URLArguments.h */,
 				78A8C0F311737F660044E7A1 /* GTMNSString+URLArguments.m */,
-				781A35CE180B8A8D009E88FC /* LCFSystemInfo.h */,
-				781A35CF180B8A8D009E88FC /* LCFSystemInfo.m */,
 				78A8C0F611737F660044E7A1 /* NSColorHelper.h */,
 				78A8C0F711737F660044E7A1 /* NSColorHelper.m */,
 				78A8C0F811737F660044E7A1 /* NSDataHelper.h */,
@@ -757,12 +773,14 @@
 			isa = PBXGroup;
 			children = (
 				78A8C14911737F660044E7A1 /* YAML */,
-				78A8C12F11737F660044E7A1 /* AsyncSocket.h */,
-				78A8C13011737F660044E7A1 /* AsyncSocket.m */,
 				78A8C13111737F660044E7A1 /* FileLogger.h */,
 				78A8C13211737F660044E7A1 /* FileLogger.m */,
+				C0DE00010000000000000002 /* ChannelHistory.h */,
+				C0DE00010000000000000003 /* ChannelHistory.m */,
 				780844F4134CD45E003BB84C /* ImageSizeCheckClient.h */,
 				780844F5134CD45E003BB84C /* ImageSizeCheckClient.m */,
+				C0DE00010000000000000004 /* ImageUploadClient.h */,
+				C0DE00010000000000000005 /* ImageUploadClient.m */,
 				78A8C13511737F660044E7A1 /* HostResolver.h */,
 				78A8C13611737F660044E7A1 /* HostResolver.m */,
 				78A8C13711737F660044E7A1 /* HotKeyManager.h */,
@@ -914,8 +932,6 @@
 				78A8C18C11737F660044E7A1 /* LogScriptEventSink.m */,
 				78A8C18D11737F660044E7A1 /* LogView.h */,
 				78A8C18E11737F660044E7A1 /* LogView.m */,
-				780C685C118230EE00CB739F /* WebViewAutoScroll.h */,
-				780C685D118230EE00CB739F /* WebViewAutoScroll.m */,
 				780C67C611822AFF00CB739F /* ImageURLParser.h */,
 				780C67C711822AFF00CB739F /* ImageURLParser.m */,
 			);
@@ -946,9 +962,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		782DA85812DB5A3800C07861 /* LimeChat-AppStore */ = {
+		782DA85812DB5A3800C07861 /* LimeChat */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat-AppStore" */;
+			buildConfigurationList = 782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat" */;
 			buildPhases = (
 				782DA85912DB5A3800C07861 /* Resources */,
 				782DA87212DB5A3800C07861 /* Sources */,
@@ -960,7 +976,7 @@
 			);
 			dependencies = (
 			);
-			name = "LimeChat-AppStore";
+			name = LimeChat;
 			productName = LimeChat;
 			productReference = 782DA90012DB5A3800C07861 /* LimeChat.app */;
 			productType = "com.apple.product-type.application";
@@ -993,7 +1009,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				782DA85812DB5A3800C07861 /* LimeChat-AppStore */,
+				782DA85812DB5A3800C07861 /* LimeChat */,
 			);
 		};
 /* End PBXProject section */
@@ -1013,11 +1029,12 @@
 				789A65E12499631700D4C701 /* ModeSheet.xib in Resources */,
 				789A65EB2499631700D4C701 /* ChannelDialog.xib in Resources */,
 				789A65D12499631700D4C701 /* IgnoreItemSheet.xib in Resources */,
-				789A65952499628600D4C701 /* application.iconset in Resources */,
 				789A65A9249962A400D4C701 /* bluebadge@2x.png in Resources */,
 				789A65D32499631700D4C701 /* Localizable.strings in Resources */,
 				789A65AB249962A400D4C701 /* bluebadge.png in Resources */,
 				782DA86E12DB5A3800C07861 /* README in Resources */,
+				C0DE00030000000000000001 /* GPL.txt in Resources */,
+				C0DE00030000000000000002 /* Sparkle-LICENSE.txt in Resources */,
 				789A65DF2499631700D4C701 /* ListDialog.xib in Resources */,
 				789A65DB2499631700D4C701 /* WelcomeDialog.xib in Resources */,
 				789A65AF249962A400D4C701 /* redbadge@2x.png in Resources */,
@@ -1036,6 +1053,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE00022607070200000005 /* NSDateHelper.m in Sources */,
 				782DA87312DB5A3800C07861 /* AppController.m in Sources */,
 				782DA87512DB5A3800C07861 /* MenuController.m in Sources */,
 				782DA87612DB5A3800C07861 /* NickCompletinStatus.m in Sources */,
@@ -1047,7 +1065,6 @@
 				782DA87C12DB5A3800C07861 /* ModeSheet.m in Sources */,
 				782DA87D12DB5A3800C07861 /* NickSheet.m in Sources */,
 				782DA87E12DB5A3800C07861 /* PasteSheet.m in Sources */,
-				78000B561817D79D001935E2 /* LCFSystemInfo.m in Sources */,
 				782DA87F12DB5A3800C07861 /* PreferencesController.m in Sources */,
 				782DA88012DB5A3800C07861 /* SoundWrapper.m in Sources */,
 				782DA88112DB5A3800C07861 /* ServerDialog.m in Sources */,
@@ -1086,8 +1103,9 @@
 				782DA8A212DB5A3800C07861 /* IRCWorld.m in Sources */,
 				782DA8A312DB5A3800C07861 /* IRCWorldConfig.m in Sources */,
 				782DA8A412DB5A3800C07861 /* TimerCommand.m in Sources */,
-				782DA8A512DB5A3800C07861 /* AsyncSocket.m in Sources */,
 				782DA8A612DB5A3800C07861 /* FileLogger.m in Sources */,
+				C0DE00010000000000000001 /* ChannelHistory.m in Sources */,
+				C0DE00010000000000000006 /* ImageUploadClient.m in Sources */,
 				782DA8A812DB5A3800C07861 /* HostResolver.m in Sources */,
 				782DA8A912DB5A3800C07861 /* HotKeyManager.m in Sources */,
 				782DA8AA12DB5A3800C07861 /* IconController.m in Sources */,
@@ -1144,7 +1162,6 @@
 				782DA8DE12DB5A3800C07861 /* ListDialog.m in Sources */,
 				782DA8ED12DB5A3800C07861 /* CustomJSFile.m in Sources */,
 				782DA8EE12DB5A3800C07861 /* ImageURLParser.m in Sources */,
-				782DA8EF12DB5A3800C07861 /* WebViewAutoScroll.m in Sources */,
 				782DA8F012DB5A3800C07861 /* IgnoreItem.m in Sources */,
 				782DA8F112DB5A3800C07861 /* IgnoreItemSheet.m in Sources */,
 				780844D3134CD34B003BB84C /* ImageDownloadManager.m in Sources */,
@@ -1283,35 +1300,45 @@
 		782DA8FE12DB5A3800C07861 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/LimeChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
-				DEVELOPMENT_TEAM = 3723UA4YHT;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					TARGET_APP_STORE,
-					DEBUG_BUILD,
+				GCC_PREPROCESSOR_DEFINITIONS = DEBUG_BUILD;
+				INFOPLIST_FILE = Others/Normal/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
 				);
-				INFOPLIST_FILE = "Others/AppStore/Info-AppStore.plist";
 				MARKETING_VERSION = 2.47;
-				PRODUCT_BUNDLE_IDENTIFIER = "net.limechat.LimeChat-AppStore";
+				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = macosx;
 			};
 			name = Debug;
 		};
 		782DA8FF12DB5A3800C07861 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/LimeChat.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 2.47.2;
-				DEVELOPMENT_TEAM = 3723UA4YHT;
-				GCC_PREPROCESSOR_DEFINITIONS = TARGET_APP_STORE;
-				INFOPLIST_FILE = "Others/AppStore/Info-AppStore.plist";
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Others/Normal/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MARKETING_VERSION = 2.47;
-				PRODUCT_BUNDLE_IDENTIFIER = "net.limechat.LimeChat-AppStore";
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = net.limechat.LimeChat;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = macosx;
 			};
 			name = Release;
 		};
@@ -1362,7 +1389,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LIMECHAT_BUNDLE_IDENTIFIER = "LimeChat-debug";
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = LimeChat;
 				SDKROOT = macosx;
@@ -1414,7 +1441,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LIMECHAT_BUNDLE_IDENTIFIER = LimeChat;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 11.0;
 				PRODUCT_NAME = LimeChat;
 				SDKROOT = macosx;
 			};
@@ -1423,7 +1450,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat-AppStore" */ = {
+		782DA8FD12DB5A3800C07861 /* Build configuration list for PBXNativeTarget "LimeChat" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				782DA8FE12DB5A3800C07861 /* Debug */,

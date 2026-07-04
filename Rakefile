@@ -7,9 +7,14 @@ require 'pp'
 APP_SHORT_NAME = 'LimeChat'
 APP_NAME = APP_SHORT_NAME + '.app'
 ROOT_PATH = Pathname.new(__FILE__).dirname
-RELEASE_BUILD_PATH = ROOT_PATH + APP_NAME
+BUILD_PATH = ROOT_PATH + 'build/Release'
+BUILT_APP_PATH = BUILD_PATH + APP_NAME
+LEGACY_PROFILE_BUILD_PATH = ROOT_PATH + 'build/LegacyProfile'
+LEGACY_PROFILE_APP_PATH = LEGACY_PROFILE_BUILD_PATH + APP_NAME
+RELEASE_BUILD_PATH = BUILT_APP_PATH
 README_PATH = ROOT_PATH + 'README.md'
 GPL_PATH = ROOT_PATH + 'GPL.txt'
+SPARKLE_LICENSE_PATH = ROOT_PATH + 'Frameworks/Sparkle-LICENSE.txt'
 PACKAGES_PATH = ROOT_PATH + 'Packages'
 WEB_PATH = ROOT_PATH + 'web'
 TEMPLATES_PATH = WEB_PATH + 'templates'
@@ -21,13 +26,229 @@ TMP_PATH = Pathname.new("/tmp/#{APP_SHORT_NAME}_build_image")
 task :default => :build
 
 task :clean do |t|
-  sh "rm -rf build"
-  sh "xcodebuild clean"
+  FileUtils.rm_rf(ROOT_PATH + 'build')
 end
 
+desc 'Build a Universal macOS release without code signing'
 task :build do |t|
-  sdk = "10.8"
-  sh "xcodebuild -project #{APP_SHORT_NAME}.xcodeproj -target #{APP_SHORT_NAME} -configuration Release -sdk macosx#{sdk} build"
+  sh [
+    'xcodebuild',
+    "-project #{APP_SHORT_NAME}.xcodeproj",
+    "-scheme #{APP_SHORT_NAME}",
+    '-configuration Release',
+    '-sdk macosx',
+    "-destination 'generic/platform=macOS'",
+    %(-derivedDataPath "#{ROOT_PATH + 'build/DerivedData'}"),
+    'ARCHS="arm64 x86_64"',
+    'ONLY_ACTIVE_ARCH=NO',
+    'CODE_SIGNING_ALLOWED=NO',
+    %(CONFIGURATION_BUILD_DIR="#{BUILD_PATH}"),
+    'build',
+  ].join(' ')
+end
+
+desc 'Build and verify the Apple silicon and Intel slices'
+task :verify => :build do |t|
+  executable_path = BUILT_APP_PATH + 'Contents/MacOS' + APP_SHORT_NAME
+  sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_executable_path = sparkle_path + 'Sparkle'
+  sh "lipo \"#{executable_path}\" -verify_arch arm64 x86_64"
+  sh "file \"#{executable_path}\""
+  sh "lipo \"#{sparkle_executable_path}\" -verify_arch arm64 x86_64"
+  sh "otool -L \"#{executable_path}\" | grep '@rpath/Sparkle.framework'"
+  sh "strings \"#{executable_path}\" | grep -q 'timeIntervalFromISO8601String'"
+end
+
+desc 'Build an unsandboxed local test app that uses the legacy App Store profile'
+task :build_legacy_profile do |t|
+  sh [
+    'xcodebuild',
+    "-project #{APP_SHORT_NAME}.xcodeproj",
+    "-scheme #{APP_SHORT_NAME}",
+    '-configuration Release',
+    '-sdk macosx',
+    "-destination 'generic/platform=macOS'",
+    %(-derivedDataPath "#{ROOT_PATH + 'build/LegacyProfileDerivedData'}"),
+    'ARCHS="arm64 x86_64"',
+    'ONLY_ACTIVE_ARCH=NO',
+    'CODE_SIGNING_ALLOWED=NO',
+    'GCC_PREPROCESSOR_DEFINITIONS="TARGET_APP_STORE"',
+    'INFOPLIST_FILE="Others/AppStore/Info-AppStore.plist"',
+    'PRODUCT_BUNDLE_IDENTIFIER="net.limechat.LimeChat-AppStore"',
+    %(CONFIGURATION_BUILD_DIR="#{LEGACY_PROFILE_BUILD_PATH}"),
+    'build',
+  ].join(' ')
+end
+
+desc 'Ad-hoc sign the local legacy-profile test app'
+task :legacy_profile => :build_legacy_profile do |t|
+  sparkle_path = LEGACY_PROFILE_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_version_path = sparkle_path + 'Versions/B'
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'XPCServices/Installer.xpc'}\""
+  sh "codesign --force --sign - --preserve-metadata=entitlements \"#{sparkle_version_path + 'XPCServices/Downloader.xpc'}\""
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'Autoupdate'}\""
+  sh "codesign --force --sign - \"#{sparkle_version_path + 'Updater.app'}\""
+  sh "codesign --force --sign - \"#{sparkle_path}\""
+  sh "codesign --force --sign - \"#{LEGACY_PROFILE_APP_PATH}\""
+  sh "codesign --verify --deep --strict --verbose=2 \"#{LEGACY_PROFILE_APP_PATH}\""
+  sh "lipo \"#{LEGACY_PROFILE_APP_PATH + 'Contents/MacOS' + APP_SHORT_NAME}\" -verify_arch arm64 x86_64"
+end
+
+desc 'Run isolated IRC message parser tests'
+task :test_irc_message do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'IRCMessageTests'
+  sources = [
+    ROOT_PATH + 'Tests/IRCMessageTests.m',
+    ROOT_PATH + 'Classes/IRC/IRCMessage.m',
+    ROOT_PATH + 'Classes/IRC/IRCPrefix.m',
+    ROOT_PATH + 'Classes/Helpers/NSDateHelper.m',
+    ROOT_PATH + 'Classes/Helpers/NSStringHelper.m',
+    ROOT_PATH + 'Classes/Helpers/UnicodeHelper.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Foundation',
+    %(-I"#{ROOT_PATH + 'Classes/IRC'}"),
+    %(-I"#{ROOT_PATH + 'Classes/Helpers'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run isolated input history tests'
+task :test_input_history do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'InputHistoryTests'
+  sources = [
+    ROOT_PATH + 'Tests/InputHistoryTests.m',
+    ROOT_PATH + 'Classes/Library/InputHistory.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    %(-I"#{ROOT_PATH + 'Classes/Library'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run the Network.framework TCP listener and client loopback test'
+task :test_tcp_transport do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'TCPTransportTests'
+  sources = [
+    ROOT_PATH + 'Tests/TCPTransportTests.m',
+    ROOT_PATH + 'Classes/Library/TCPClient.m',
+    ROOT_PATH + 'Classes/Library/TCPServer.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    '-framework Network',
+    '-framework Security',
+    '-framework SystemConfiguration',
+    '-framework CFNetwork',
+    %(-I"#{ROOT_PATH + 'Classes/Library'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run isolated YAML parser and ARC ownership tests'
+task :test_yaml do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'YAMLTests'
+  yaml_path = ROOT_PATH + 'Classes/Library/YAML'
+  syck_path = yaml_path + 'syck'
+  c_sources = %w[bytecode.c emitter.c gram.c handler.c implicit.c node.c syck.c syck_st.c token.c yaml2byte.c].map {
+    |source| syck_path + source
+  }
+  sources = [
+    ROOT_PATH + 'Tests/YAMLTests.m',
+    yaml_path + 'SyckInput.m',
+    yaml_path + 'YAMLCategories.m',
+    ROOT_PATH + 'Classes/Helpers/GTMBase64.m',
+    *c_sources,
+  ]
+
+  sh [
+    'xcrun clang',
+    '-std=c23',
+    '-fsyntax-only',
+    %(-I"#{syck_path}"),
+    c_sources.map { |source| %("#{source}") },
+  ].flatten.join(' ')
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    %(-include "#{ROOT_PATH + 'Others/LimeChat_Prefix.pch'}"),
+    %(-I"#{yaml_path}"),
+    %(-I"#{syck_path}"),
+    %(-I"#{ROOT_PATH + 'Classes/Helpers'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run isolated key code translation tests'
+task :test_key_code_translator do |t|
+  test_path = ROOT_PATH + 'build/Tests'
+  test_path.mkpath
+  test_binary = test_path + 'KeyCodeTranslatorTests'
+  sources = [
+    ROOT_PATH + 'Tests/KeyCodeTranslatorTests.m',
+    ROOT_PATH + 'Classes/Views/KeyRecorder/KeyCodeTranslator.m',
+  ]
+
+  sh [
+    'xcrun clang',
+    '-fobjc-arc',
+    '-framework Cocoa',
+    '-framework CoreGraphics',
+    %(-I"#{ROOT_PATH + 'Classes/Views/KeyRecorder'}"),
+    sources.map { |source| %("#{source}") },
+    %(-o "#{test_binary}"),
+  ].flatten.join(' ')
+  sh "\"#{test_binary}\""
+end
+
+desc 'Run all isolated regression tests'
+task :test => [
+  :test_irc_message,
+  :test_input_history,
+  :test_tcp_transport,
+  :test_yaml,
+  :test_key_code_translator,
+]
+
+desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
+task :sign_ad_hoc => :build do |t|
+  sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
+  sparkle_version_path = sparkle_path + 'Versions/B'
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'XPCServices/Installer.xpc'}\""
+  sh "codesign --force --sign - --options runtime --preserve-metadata=entitlements \"#{sparkle_version_path + 'XPCServices/Downloader.xpc'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'Autoupdate'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_version_path + 'Updater.app'}\""
+  sh "codesign --force --sign - --options runtime \"#{sparkle_path}\""
+  sh "codesign --force --sign - --options runtime --entitlements Resources/LimeChat-AdHoc.entitlements \"#{BUILT_APP_PATH}\""
+  sh "codesign --verify --deep --strict --verbose=2 \"#{BUILT_APP_PATH}\""
 end
 
 task :install => [:clean, :build] do |t|
@@ -52,35 +273,20 @@ task :package_app do |t|
   doc_path.mkpath
   README_PATH.cptree(doc_path)
   GPL_PATH.cptree(doc_path)
+  SPARKLE_LICENSE_PATH.cptree(doc_path)
   
   rmglob(TMP_PATH + '**/.DS_Store')
   
   Dir.chdir(TMP_PATH) do
-    sh "tar jcf #{package_path} *"
+    sh 'tar', 'jcf', package_path.to_s, '.'
   end
   
   TMP_PATH.rmtree
 end
 
+desc 'Generate a Sparkle 2 appcast (release infrastructure is deferred to phase 3)'
 task :appcast do |t|
-  package_fname = "#{APP_SHORT_NAME}_#{app_version}.tbz"
-  package_path = PACKAGES_PATH + package_fname
-  stat = File.stat(package_path)
-  
-  version = app_version
-  fsize = stat.size
-  ftime = stat.mtime.rfc2822
-  updates = parse_commit_log
-  dsa_signature = `ruby Frameworks/Sparkle/SigningTools/sign_update.rb #{package_path} etc/dsa_priv.pem`.chomp
-  
-  APPCAST_PATH.rmtree
-  e = ERB.new(File.open(APPCAST_TEMPLATE_PATH).read, nil, '-')
-  s = e.result(binding)
-  File.open(APPCAST_PATH, 'w') do |f|
-    f.write(s)
-  end
-  
-  sh "mate #{WEB_PATH}"
+  abort 'Sparkle 2 appcast generation requires the phase-3 EdDSA key and HTTPS release feed.'
 end
 
 task :web do |t|
@@ -216,21 +422,18 @@ end
 
 module Util
   def app_version
-    file = ROOT_PATH + 'Others/Normal/Info.plist'
-    file.open do |f|
-      next_line = false
-      while s = f.gets
-        if next_line
-          next_line = false
-          if s =~ /<string>(.+)<\/string>/
-            return $1
-          end
-        elsif s =~ /<key>CFBundleShortVersionString<\/key>/
-          next_line = true
-        end
-      end
+    info_plist = BUILT_APP_PATH + 'Contents/Info.plist'
+    if info_plist.file?
+      value = IO.popen(
+        ['/usr/libexec/PlistBuddy', '-c', 'Print :CFBundleShortVersionString', info_plist.to_s],
+        &:read
+      ).strip
+      return value unless value.empty?
     end
-    nil
+
+    project = (ROOT_PATH + "#{APP_SHORT_NAME}.xcodeproj/project.pbxproj").read
+    match = project.match(/MARKETING_VERSION = ([^;]+);/)
+    match && match[1]
   end
   
   def rmglob(path)

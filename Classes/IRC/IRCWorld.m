@@ -336,8 +336,11 @@
 
             if (invitedChannelName && clientId) {
                 IRCClient* u = [self findClientById:clientId.intValue];
-                if (u) {
+                if (u && actionButtonClicked) {
                     [u sendJoinAndSelect:invitedChannelName];
+                }
+                else if (u) {
+                    [self select:u];
                 }
             }
             else if (clientId && channelId) {
@@ -671,6 +674,7 @@
     c.mode.isupport = client.isupport;
     [c setup:seed];
     c.log = [self createLogWithClient:client channel:c console:NO];
+    [c restoreHistory];
 
     switch (seed.type) {
         case CHANNEL_TYPE_CHANNEL:

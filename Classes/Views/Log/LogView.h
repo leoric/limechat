@@ -5,16 +5,27 @@
 #import <WebKit/WebKit.h>
 
 
-@interface LogView : WebView
+@interface LogView : WKWebView
 
 @property (nonatomic, weak) id keyDelegate;
 @property (nonatomic, weak) id resizeDelegate;
+@property (nonatomic) CGFloat textSizeMultiplier;
 
 - (NSString*)contentString;
+- (void)contentStringWithCompletion:(void (^)(NSString* content))completion;
 
 - (void)clearSelection;
 - (BOOL)hasSelection;
 - (NSString*)selection;
+- (void)updateSelection:(NSString*)selection;
+
+- (void)setHostWindow:(NSWindow*)window;
+- (BOOL)canMakeTextLarger;
+- (BOOL)canMakeTextSmaller;
+- (void)makeTextLarger:(id)sender;
+- (void)makeTextSmaller:(id)sender;
+- (void)scrollPageUp:(id)sender;
+- (void)scrollPageDown:(id)sender;
 
 @end
 
