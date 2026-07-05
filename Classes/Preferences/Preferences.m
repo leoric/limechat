@@ -11,6 +11,8 @@ static NSMutableArray* keywords;
 static NSMutableArray* excludeWords;
 static NSString* const ImageUploadKeychainService = @"net.limechat.LimeChat.ImageUpload";
 static NSString* const ImageUploadKeychainAccount = @"imgbb-api-key";
+static NSString* const SandboxPreferencesMigrationKey = @"LimeChatSandboxPreferencesMigrationVersion";
+static NSString* const SandboxSupportMigrationKey = @"LimeChatSandboxSupportMigrationVersion";
 
 
 @implementation Preferences
@@ -885,6 +887,95 @@ static NSString* const ImageUploadKeychainAccount = @"imgbb-api-key";
 }
 
 #pragma mark - Migration
+
++ (void)migrateSandboxProfileIfNeeded
+{
+    // A sandboxed process already uses the container paths and must not import
+    // its own profile. This migration is for ad-hoc/direct builds only.
+    if ([[[NSProcessInfo processInfo] environment][@"APP_SANDBOX_CONTAINER_ID"] length]) return;
+
+    NSString* bundleID = [[NSBundle mainBundle] bundleIdentifier];
+    if (!bundleID.length) return;
+
+    NSUserDefaults* defaults = [NSUserDefaults standardUserDefaults];
+    NSDictionary* currentDomain = [defaults persistentDomainForName:bundleID] ?: @{};
+    BOOL preferencesMigrated = [currentDomain[SandboxPreferencesMigrationKey] integerValue] >= 1;
+    BOOL supportMigrated = [currentDomain[SandboxSupportMigrationKey] integerValue] >= 1;
+    if (preferencesMigrated && supportMigrated) return;
+
+    NSString* containerLibrary = [NSHomeDirectory() stringByAppendingPathComponent:
+                                  [NSString stringWithFormat:@"Library/Containers/%@/Data/Library", bundleID]];
+    if (!preferencesMigrated) {
+        NSString* sourcePreferences = [containerLibrary stringByAppendingPathComponent:
+                                       [NSString stringWithFormat:@"Preferences/%@.plist", bundleID]];
+        NSDictionary* sourceDomain = [NSDictionary dictionaryWithContentsOfFile:sourcePreferences];
+
+        if (sourceDomain.count && !currentDomain[@"world"]) {
+            NSMutableDictionary* mergedDomain = [sourceDomain mutableCopy];
+            [mergedDomain addEntriesFromDictionary:currentDomain];
+            mergedDomain[SandboxPreferencesMigrationKey] = @1;
+            [defaults setPersistentDomain:mergedDomain forName:bundleID];
+        }
+        else {
+            [defaults setInteger:1 forKey:SandboxPreferencesMigrationKey];
+        }
+        [defaults synchronize];
+    }
+    if (supportMigrated) return;
+
+    NSString* sourceSupport = [containerLibrary stringByAppendingPathComponent:@"Application Support/LimeChat"];
+    NSArray* supportURLs = [[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory
+                                                                  inDomains:NSUserDomainMask];
+    if (!supportURLs.count) return;
+    NSString* destinationSupport = [[[supportURLs objectAtIndex:0] path]
+                                    stringByAppendingPathComponent:@"LimeChat"];
+
+    NSFileManager* fileManager = [NSFileManager defaultManager];
+    BOOL sourceIsDirectory = NO;
+    if (![fileManager fileExistsAtPath:sourceSupport isDirectory:&sourceIsDirectory] || !sourceIsDirectory) {
+        [defaults setInteger:1 forKey:SandboxSupportMigrationKey];
+        [defaults synchronize];
+        return;
+    }
+
+    NSError* directoryError = nil;
+    if (![fileManager createDirectoryAtPath:destinationSupport
+                withIntermediateDirectories:YES
+                                 attributes:nil
+                                      error:&directoryError]) {
+        NSLog(@"Unable to prepare LimeChat support data migration: %@", directoryError.localizedDescription);
+        return;
+    }
+    BOOL migrationSucceeded = YES;
+    NSDirectoryEnumerator* enumerator = [fileManager enumeratorAtPath:sourceSupport];
+    for (NSString* relativePath in enumerator) {
+        NSString* sourcePath = [sourceSupport stringByAppendingPathComponent:relativePath];
+        NSString* destinationPath = [destinationSupport stringByAppendingPathComponent:relativePath];
+        if ([fileManager fileExistsAtPath:destinationPath]) continue;
+
+        BOOL isDirectory = NO;
+        [fileManager fileExistsAtPath:sourcePath isDirectory:&isDirectory];
+        NSError* error = nil;
+        BOOL success;
+        if (isDirectory) {
+            success = [fileManager createDirectoryAtPath:destinationPath
+                             withIntermediateDirectories:YES
+                                              attributes:nil
+                                                   error:&error];
+        }
+        else {
+            success = [fileManager copyItemAtPath:sourcePath toPath:destinationPath error:&error];
+        }
+        if (!success) {
+            migrationSucceeded = NO;
+            NSLog(@"Unable to migrate LimeChat support data: %@", error.localizedDescription);
+        }
+    }
+    if (migrationSucceeded) {
+        [defaults setInteger:1 forKey:SandboxSupportMigrationKey];
+        [defaults synchronize];
+    }
+}
 
 + (void)migrate
 {

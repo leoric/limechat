@@ -2,7 +2,10 @@
 // You can redistribute it and/or modify it under the terms of the GPL version 2 (see the file GPL.txt).
 
 #import <Foundation/Foundation.h>
+#import <Security/Security.h>
 
+extern NSString* const KeychainWriteErrorNotification;
+extern NSString* const KeychainErrorStatusKey;
 
 @interface Keychain : NSObject
 
@@ -18,8 +21,8 @@
 
 + (BOOL)testGenericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName;
 + (NSString*)genericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName;
-+ (void)setGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName;
-+ (void)addGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName;
-+ (void)deleteGenericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName;
++ (OSStatus)setGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName;
++ (OSStatus)addGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName;
++ (OSStatus)deleteGenericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName;
 
 @end

@@ -3,6 +3,7 @@ require 'fileutils'
 require 'time'
 require 'erb'
 require 'pp'
+require 'digest'
 
 APP_SHORT_NAME = 'LimeChat'
 APP_NAME = APP_SHORT_NAME + '.app'
@@ -15,6 +16,7 @@ RELEASE_BUILD_PATH = BUILT_APP_PATH
 README_PATH = ROOT_PATH + 'README.md'
 GPL_PATH = ROOT_PATH + 'GPL.txt'
 SPARKLE_LICENSE_PATH = ROOT_PATH + 'Frameworks/Sparkle-LICENSE.txt'
+PRERELEASE_NOTICE_PATH = ROOT_PATH + 'DISTRIBUTION-NOTICE.md'
 PACKAGES_PATH = ROOT_PATH + 'Packages'
 WEB_PATH = ROOT_PATH + 'web'
 TEMPLATES_PATH = WEB_PATH + 'templates'
@@ -42,9 +44,10 @@ task :build do |t|
     'ARCHS="arm64 x86_64"',
     'ONLY_ACTIVE_ARCH=NO',
     'CODE_SIGNING_ALLOWED=NO',
+    version_build_settings,
     %(CONFIGURATION_BUILD_DIR="#{BUILD_PATH}"),
     'build',
-  ].join(' ')
+  ].flatten.join(' ')
 end
 
 desc 'Build and verify the Apple silicon and Intel slices'
@@ -238,7 +241,7 @@ task :test => [
   :test_key_code_translator,
 ]
 
-desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
+desc 'Ad-hoc sign an unsandboxed local build with Hardened Runtime'
 task :sign_ad_hoc => :build do |t|
   sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
   sparkle_version_path = sparkle_path + 'Versions/B'
@@ -249,6 +252,43 @@ task :sign_ad_hoc => :build do |t|
   sh "codesign --force --sign - --options runtime \"#{sparkle_path}\""
   sh "codesign --force --sign - --options runtime --entitlements Resources/LimeChat-AdHoc.entitlements \"#{BUILT_APP_PATH}\""
   sh "codesign --verify --deep --strict --verbose=2 \"#{BUILT_APP_PATH}\""
+end
+
+desc 'Create a clearly labelled, non-notarized GitHub beta ZIP'
+task :package_prerelease => :sign_ad_hoc do |t|
+  version = prerelease_version
+  package_name = "#{APP_SHORT_NAME}-#{version}-macOS-universal-ad-hoc"
+  package_directory = ROOT_PATH + 'build' + package_name
+  archive_path = PACKAGES_PATH + "#{package_name}.zip"
+  checksum_path = Pathname.new("#{archive_path}.sha256")
+
+  package_directory.rmtree
+  archive_path.rmtree
+  checksum_path.rmtree
+  package_directory.mkpath
+  PACKAGES_PATH.mkpath
+
+  BUILT_APP_PATH.cptree(package_directory + APP_NAME)
+  README_PATH.cptree(package_directory + 'README.md')
+  GPL_PATH.cptree(package_directory + 'GPL.txt')
+  SPARKLE_LICENSE_PATH.cptree(package_directory + 'Sparkle-LICENSE.txt')
+  PRERELEASE_NOTICE_PATH.cptree(package_directory + 'DISTRIBUTION-NOTICE.md')
+
+  built_version = IO.popen(
+    ['/usr/libexec/PlistBuddy', '-c', 'Print :CFBundleShortVersionString',
+     (BUILT_APP_PATH + 'Contents/Info.plist').to_s],
+    &:read
+  ).strip
+  expected_version = version.sub(/-beta\.\d+\z/, '')
+  abort "Built version #{built_version} does not match tag version #{expected_version}" unless built_version == expected_version
+
+  sh 'ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
+     package_directory.to_s, archive_path.to_s
+
+  digest = Digest::SHA256.file(archive_path.to_s).hexdigest
+  checksum_path.write("#{digest}  #{archive_path.basename}\n")
+  puts "Created #{archive_path}"
+  puts "Created #{checksum_path}"
 end
 
 task :install => [:clean, :build] do |t|
@@ -421,6 +461,27 @@ def parse_commit_log
 end
 
 module Util
+  def prerelease_version
+    version = ENV['VERSION'].to_s.sub(/\Av/, '')
+    unless version.match?(/\A\d+\.\d+\.\d+-beta\.\d+\z/)
+      abort 'VERSION must use the form v3.0.0-beta.1'
+    end
+    version
+  end
+
+  def version_build_settings
+    return [] unless ENV['VERSION']
+
+    version = prerelease_version
+    match = version.match(/\A(\d+\.\d+\.\d+)-beta\.(\d+)\z/)
+    marketing_version = match[1]
+    build_version = "#{marketing_version}.#{match[2]}"
+    [
+      %(MARKETING_VERSION="#{marketing_version}"),
+      %(CURRENT_PROJECT_VERSION="#{build_version}"),
+    ]
+  end
+
   def app_version
     info_plist = BUILT_APP_PATH + 'Contents/Info.plist'
     if info_plist.file?

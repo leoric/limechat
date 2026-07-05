@@ -36,11 +36,35 @@ rake test
 ```
 
 For local launch testing, `rake sign_ad_hoc` applies an ad-hoc signature with
-Hardened Runtime and the app's sandbox entitlements. Its test-only entitlement
-disables Library Validation because an ad-hoc identity cannot share a Developer
-Team ID with Sparkle. Developer ID builds keep Library Validation enabled.
+Hardened Runtime. This build is deliberately unsandboxed: an ad-hoc identity
+has no Apple Team ID or application identifier from which macOS can derive a
+sandbox Keychain access group. Its test-only entitlement disables Library
+Validation because an ad-hoc identity cannot share a Developer Team ID with
+Sparkle. Developer ID builds restore the sandbox and keep Library Validation
+enabled.
 Developer ID signing and notarization require credentials from an Apple
 Developer account and are not performed by this task.
+
+### GitHub Beta Releases Without Developer ID
+
+Ad-hoc signed, non-notarized beta packages can be created for community
+testing:
+
+```sh
+VERSION=v3.0.0-beta.1 rake package_prerelease
+```
+
+Beta tags matching `v*-beta.*` trigger a GitHub Actions workflow that creates a
+draft pre-release for manual review. These builds show a clear Gatekeeper
+warning and must not be presented as notarized production releases. See
+[RELEASING.md](RELEASING.md) and
+[DISTRIBUTION-NOTICE.md](DISTRIBUTION-NOTICE.md).
+
+On first launch, an unsandboxed beta imports the regular
+`net.limechat.LimeChat` preferences, themes, and history from the previous
+sandbox container only when no unsandboxed server profile exists. Existing
+files are never overwritten. Passwords remain separate Keychain items and may
+need to be entered once after changing from a sandboxed build.
 
 ### Testing With a Legacy App Store Profile
 

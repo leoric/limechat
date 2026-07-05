@@ -16,6 +16,7 @@
 #import "NSDictionaryHelper.h"
 #import "NSLocaleHelper.h"
 #import "UserNotificationController.h"
+#import "Keychain.h"
 
 
 #define KInternetEventClass     1196773964
@@ -37,6 +38,7 @@
 
     BOOL _threeColumns;
     BOOL _terminating;
+    BOOL _keychainErrorVisible;
 }
 
 #pragma mark - NSApplication Delegate
@@ -49,6 +51,7 @@
 
     NSNotificationCenter* nc = [NSNotificationCenter defaultCenter];
     [nc addObserver:self selector:@selector(themeDidChange:) name:ThemeDidChangeNotification object:nil];
+    [nc addObserver:self selector:@selector(keychainWriteFailed:) name:KeychainWriteErrorNotification object:nil];
 
     NSNotificationCenter* wsnc = [[NSWorkspace sharedWorkspace] notificationCenter];
     [wsnc addObserver:self selector:@selector(computerWillSleep:) name:NSWorkspaceWillSleepNotification object:nil];
@@ -160,6 +163,25 @@
     [ImageDownloadManager instance].world = _world;
 
     [self registerKeyHandlers];
+}
+
+- (void)keychainWriteFailed:(NSNotification*)notification
+{
+    if (_keychainErrorVisible || _terminating) return;
+    _keychainErrorVisible = YES;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSAlert* alert = [NSAlert new];
+        alert.alertStyle = NSAlertStyleWarning;
+        alert.messageText = @"Password could not be saved";
+        alert.informativeText =
+            @"LimeChat could not store a password in the macOS Keychain. "
+             "The password will not be available after restarting LimeChat. "
+             "Check that your login Keychain is unlocked and try saving again.";
+        [alert beginSheetModalForWindow:self->_window completionHandler:^(NSModalResponse returnCode) {
+            self->_keychainErrorVisible = NO;
+        }];
+    });
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note

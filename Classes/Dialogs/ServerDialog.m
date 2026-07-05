@@ -127,11 +127,11 @@
     _config.useSSLCertificateVerification = _sslCertificateVerificationCheck.state;
     _config.port = _portText.intValue;
 
-    _config.nick = _nickText.stringValue;
-    _config.password = _passwordText.stringValue;
-    _config.username = _usernameText.stringValue;
-    _config.realName = _realNameText.stringValue;
-    _config.nickPassword = _nickPasswordText.stringValue;
+    _config.nick = [self currentStringValueForTextField:_nickText];
+    _config.password = [self currentStringValueForTextField:_passwordText];
+    _config.username = [self currentStringValueForTextField:_usernameText];
+    _config.realName = [self currentStringValueForTextField:_realNameText];
+    _config.nickPassword = [self currentStringValueForTextField:_nickPasswordText];
     if (_config.nickPassword.length > 0) {
         _config.useSASL = _saslCheck.state;
     }
@@ -156,8 +156,8 @@
     _config.proxyType = _proxyCombo.selectedTag;
     _config.proxyHost = _proxyHostText.stringValue;
     _config.proxyPort = _proxyPortText.intValue;
-    _config.proxyUser = _proxyUserText.stringValue;
-    _config.proxyPassword = _proxyPasswordText.stringValue;
+    _config.proxyUser = [self currentStringValueForTextField:_proxyUserText];
+    _config.proxyPassword = [self currentStringValueForTextField:_proxyPasswordText];
 
     NSArray* commands = [_loginCommandsText.string componentsSeparatedByString:@"\n"];
     [_config.loginCommands removeAllObjects];
@@ -168,6 +168,15 @@
     }
 
     _config.invisibleMode = _invisibleCheck.state;
+}
+
+- (NSString*)currentStringValueForTextField:(NSTextField*)textField
+{
+    NSText* fieldEditor = [self.window fieldEditor:NO forObject:textField];
+    if (fieldEditor && self.window.firstResponder == fieldEditor) {
+        return fieldEditor.string ?: @"";
+    }
+    return textField.stringValue ?: @"";
 }
 
 - (void)updateConnectionPage
@@ -218,7 +227,10 @@
 
 - (void)ok:(id)sender
 {
+    // Read the active field editor first; NSSecureTextField may not have
+    // committed its edited value to the cell when OK is clicked directly.
     [self save];
+    [self.window makeFirstResponder:nil];
 
     // remove invalid ignores
     NSMutableArray* ignores = _config.ignores;

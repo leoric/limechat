@@ -20,6 +20,7 @@ enum {
 {
     self = [super init];
     if (self) {
+        [Preferences migrateSandboxProfileIfNeeded];
         [Preferences migrate];
         [Preferences initPreferences];
     }
