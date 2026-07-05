@@ -34,7 +34,9 @@ Confirm that:
 * the ZIP and `.sha256` files are attached;
 * the release points to the intended commit;
 * the release remains marked as a pre-release; and
-* the non-notarized-build warning is prominent.
+* the non-notarized and unsandboxed-build warnings are prominent;
+* the app has Hardened Runtime and the Library Validation exception; and
+* the app does not contain the App Sandbox entitlement.
 
 Never commit Apple certificates, private keys, API keys, app-specific
 passwords, provisioning profiles, or exported signing identities. If

@@ -52,6 +52,7 @@
     NSMutableSet* _enabledCapabilities;
     NSMutableSet* _pendingCapabilities;
     BOOL _registeringToNickServ;
+    BOOL _serverPasswordSent;
     BOOL _inWhois;
     BOOL _inList;
     BOOL _identifyMsg;
@@ -3802,6 +3803,16 @@
         case 433:	// ERR_NICKNAMEINUSE
             [self receiveNickCollisionError:m];
             break;
+        case 464:	// ERR_PASSWDMISMATCH
+            if (_serverPasswordSent) {
+                [self printSystemBoth:nil
+                                 text:@"A configured server password was sent during registration, but the server rejected it."];
+            }
+            else {
+                [self printSystemBoth:nil
+                                 text:@"No server password was available when this connection started. Save it with OK, then reconnect."];
+            }
+            break;
     }
 
     [self printErrorReply:m];
@@ -3946,7 +3957,8 @@
         _config.nick.length &&
         _config.nickPassword.length;
 
-    if (_config.password.length) {
+    _serverPasswordSent = _config.password.length > 0;
+    if (_serverPasswordSent) {
         [self send:PASS, _config.password, nil];
     }
 

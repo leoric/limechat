@@ -153,6 +153,7 @@ typedef enum {
 + (void)cleanUpWords;
 
 + (void)initPreferences;
++ (void)migrateSandboxProfileIfNeeded;
 + (void)migrate;
 
 + (void)sync;

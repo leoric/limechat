@@ -4,6 +4,8 @@
 #import <Security/Security.h>
 #import "Keychain.h"
 
+NSString* const KeychainWriteErrorNotification = @"KeychainWriteErrorNotification";
+NSString* const KeychainErrorStatusKey = @"status";
 
 static SecProtocolType SecProtocolTypeFromString(NSString* scheme);
 
@@ -100,54 +102,67 @@ static SecProtocolType SecProtocolTypeFromString(NSString* scheme);
 
 + (NSString*)genericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName status:(OSStatus*)status
 {
-    char* str = NULL;
-    UInt32 len = 0;
-    NSString* result = nil;
-    
-    const char* serviceNameStr = [serviceName UTF8String];
-    const char* accountNameStr = [accountName UTF8String];
-    
-    *status = SecKeychainFindGenericPassword(NULL, strlen(serviceNameStr), serviceNameStr, strlen(accountNameStr), accountNameStr, &len, (void**)&str, NULL);
-    
-    if (*status == noErr) {
-        result = [[NSString alloc] initWithBytes:str length:len encoding:NSUTF8StringEncoding];
-    }
-    
-    if (str) {
-        SecKeychainItemFreeContent(NULL, str);
-    }
-    
-    return result;
+    NSDictionary* query = @{
+        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: serviceName,
+        (__bridge id)kSecAttrAccount: accountName,
+        (__bridge id)kSecReturnData: @YES,
+        (__bridge id)kSecMatchLimit: (__bridge id)kSecMatchLimitOne,
+    };
+    CFTypeRef result = NULL;
+    *status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &result);
+    if (*status != errSecSuccess) return nil;
+
+    NSData* data = CFBridgingRelease(result);
+    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
 
-+ (void)setGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName
++ (OSStatus)setGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName
 {
-    [self deleteGenericPasswordWithAccountName:accountName serviceName:serviceName];
-    [self addGenericPassword:password accountName:accountName serviceName:serviceName];
-}
+    NSData* data = [password dataUsingEncoding:NSUTF8StringEncoding];
+    NSDictionary* query = @{
+        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: serviceName,
+        (__bridge id)kSecAttrAccount: accountName,
+    };
+    NSDictionary* attributes = @{
+        (__bridge id)kSecValueData: data,
+    };
 
-+ (void)addGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName
-{
-    const char* serviceNameStr = [serviceName UTF8String];
-    const char* accountNameStr = [accountName UTF8String];
-    const char* passwordStr = [password UTF8String];
-    
-    SecKeychainAddGenericPassword(NULL, strlen(serviceNameStr), serviceNameStr, strlen(accountNameStr), accountNameStr, strlen(passwordStr), passwordStr, NULL);
-}
-
-+ (void)deleteGenericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName
-{
-    SecKeychainItemRef item = NULL;
-    
-    const char* serviceNameStr = [serviceName UTF8String];
-    const char* accountNameStr = [accountName UTF8String];
-    
-    SecKeychainFindGenericPassword(NULL, strlen(serviceNameStr), serviceNameStr, strlen(accountNameStr), accountNameStr, NULL, NULL, &item);
-    
-    if (item) {
-        SecKeychainItemDelete(item);
-        CFRelease(item);
+    OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query,
+                                    (__bridge CFDictionaryRef)attributes);
+    if (status == errSecItemNotFound) {
+        status = [self addGenericPassword:password accountName:accountName serviceName:serviceName];
     }
+    if (status != errSecSuccess) {
+        NSLog(@"Unable to store a password in the Keychain (OSStatus %d).", (int)status);
+        [[NSNotificationCenter defaultCenter] postNotificationName:KeychainWriteErrorNotification
+                                                            object:nil
+                                                          userInfo:@{KeychainErrorStatusKey: @(status)}];
+    }
+    return status;
+}
+
++ (OSStatus)addGenericPassword:(NSString*)password accountName:(NSString*)accountName serviceName:(NSString*)serviceName
+{
+    NSDictionary* attributes = @{
+        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: serviceName,
+        (__bridge id)kSecAttrAccount: accountName,
+        (__bridge id)kSecValueData: [password dataUsingEncoding:NSUTF8StringEncoding],
+    };
+    return SecItemAdd((__bridge CFDictionaryRef)attributes, NULL);
+}
+
++ (OSStatus)deleteGenericPasswordWithAccountName:(NSString*)accountName serviceName:(NSString*)serviceName
+{
+    NSDictionary* query = @{
+        (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+        (__bridge id)kSecAttrService: serviceName,
+        (__bridge id)kSecAttrAccount: accountName,
+    };
+    OSStatus status = SecItemDelete((__bridge CFDictionaryRef)query);
+    return status == errSecItemNotFound ? errSecSuccess : status;
 }
 
 @end

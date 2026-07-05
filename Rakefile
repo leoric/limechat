@@ -241,7 +241,7 @@ task :test => [
   :test_key_code_translator,
 ]
 
-desc 'Ad-hoc sign a local build with Hardened Runtime and sandbox entitlements'
+desc 'Ad-hoc sign an unsandboxed local build with Hardened Runtime'
 task :sign_ad_hoc => :build do |t|
   sparkle_path = BUILT_APP_PATH + 'Contents/Frameworks/Sparkle.framework'
   sparkle_version_path = sparkle_path + 'Versions/B'

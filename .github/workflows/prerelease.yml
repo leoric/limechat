@@ -33,6 +33,12 @@ jobs:
           package="build/LimeChat-${version}-macOS-universal-ad-hoc/LimeChat.app"
           archive="Packages/LimeChat-${version}-macOS-universal-ad-hoc.zip"
           codesign --verify --deep --strict --verbose=2 "$package"
+          entitlements="$(codesign -d --entitlements - "$package" 2>/dev/null)"
+          grep -q "com.apple.security.cs.disable-library-validation" <<< "$entitlements"
+          if grep -q "com.apple.security.app-sandbox" <<< "$entitlements"; then
+            echo "Ad-hoc beta must remain unsandboxed so Keychain access works without a Developer ID."
+            exit 1
+          fi
           lipo "$package/Contents/MacOS/LimeChat" -verify_arch arm64 x86_64
           built_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$package/Contents/Info.plist")"
           test "$built_version" = "${version%-beta.*}"
